@@ -60,7 +60,6 @@ app come from [descaps-common](https://github.com/jocgir/descaps-common).
 - The emails ([server/mail.ts](server/mail.ts)) go out with the key every app of descaps.ca shares, 90 a day, sign-in codes
   included. Requests send at most 20 a day, 10 for one person asking, and none once 60 of the 90 are used. Locally, with
   `DEV=1` and no key, they are only shown in the server's console.
-- descaps-common does not list Pochette among its apps yet: see the TODO in [server/appid.ts](server/appid.ts).
 
 ## Run it
 

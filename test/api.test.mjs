@@ -47,7 +47,8 @@ before(async () => {
     INSERT INTO families (id,group_id,name,pos) VALUES ('f-roy','G','Les Roy',1);
     INSERT INTO member_families (member_id,family_id) VALUES ('m-lise','f-roy');`,
   );
-  const bindings = ['DEV=1', 'OFFLINE=1', 'ACCOUNTS_SECRET=test-secret'].flatMap(b => ['--binding', b]);
+  // Its own address too, whatever the wrangler.toml here says.
+  const bindings = ['DEV=1', 'OFFLINE=1', 'ACCOUNTS_SECRET=test-secret', `POCHETTE_URL=${BASE}`].flatMap(b => ['--binding', b]);
   server = spawn(
     'npx',
     [

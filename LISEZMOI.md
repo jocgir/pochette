@@ -65,7 +65,6 @@ installable viennent de [descaps-common](https://github.com/jocgir/descaps-commo
   jour, codes de connexion compris. Les demandes en envoient au plus 20 par jour, 10 pour une même personne qui demande, et
   aucun une fois que 60 des 90 ont servi. En local, avec `DEV=1` et sans clé, ils s'affichent seulement dans la console du
   serveur.
-- descaps-common ne compte pas encore Pochette parmi ses applications : voir le TODO de [server/appid.ts](server/appid.ts).
 
 ## La lancer
 

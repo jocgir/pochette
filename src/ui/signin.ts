@@ -3,6 +3,7 @@
 //   1. an email address;
 //   2. its password, when the account has one; else a 6-digit code sent to it (a new address: the code creates the
 //      account, which may choose a password at that step, under the strength hint);
+//   or a passkey (a face, a finger, the device's code), offered once after a sign-in by code;
 //   « Forgot password »: a reset code and a new password, then signing in with it.
 // Each visit starts at the address (the last one prefilled); a change of language keeps the step. Once signed in, the
 // page goes back to where it was (back=…). Locally, without a mail key, the code is shown.
@@ -44,6 +45,8 @@ export async function viewSignIn(): Promise<void> {
   try {
     mounted = await mountSignIn(el, {
       api: '/api/auth',
+      // Where a passkey is offered after a sign-in by code.
+      account: '/api/account',
       lang: lang(),
       classes: CLASSES,
       resume,
