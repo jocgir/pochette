@@ -1,5 +1,6 @@
 // The reservation of an idea: one per idea, whoever asks and wherever from (Pochette, a personal link, an exchange of
-// Pigeon). This module only needs the database, so Pigeon can use it as it is: it passes its exchange (groups.id).
+// Pigeon). This module only needs the database. Pigeon has a copy of it (its server/reservations.ts), checked by its
+// tests: change both. It passes its exchange (groups.id).
 //
 // Reserving is one UPDATE that asks for a free idea: of two people at the same instant, one changes a row and the other
 // none. Never read first and write next.

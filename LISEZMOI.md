@@ -48,8 +48,9 @@ installable viennent de [descaps-common](https://github.com/jocgir/descaps-commo
 - `DB` est la base de Pigeon, où Pochette a ses propres tables (`gift_…`), suivies dans `pochette_migrations`.
 - `PL` est la base partagée de descaps.ca (celle de Potluck). Pochette y lit les groupes et y connecte les gens; elle n'en
   change jamais le schéma.
-- [server/reservations.ts](server/reservations.ts) contient le seul SQL qui réserve ou libère une idée. Il accepte un échange
-  facultatif, pour le jour où Pigeon pigera dans ces listes; Pigeon ne s'en sert pas encore.
+- [server/reservations.ts](server/reservations.ts) contient le seul SQL qui réserve ou libère une idée. Il accepte un échange,
+  pour Pigeon, qui pige dans ces listes. Pigeon a une copie de ce fichier, et ses tests comparent les deux : changez-le ici
+  d'abord, puis copiez-le là-bas.
 - Le jeton d'un lien personnel est calculé à partir de son identifiant, de sa version et d'`ACCOUNTS_SECRET`; il n'est jamais
   gardé. Remplacer un lien augmente sa version.
 - Les photos sont dans la base; seul [server/photos.ts](server/photos.ts) y touche, pour pouvoir les déplacer un jour.

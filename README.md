@@ -45,7 +45,8 @@ app come from [descaps-common](https://github.com/jocgir/descaps-common).
 - `PL` is the shared database of descaps.ca (Potluck's). Pochette reads the groups and signs people in; it never changes
   its schema.
 - [server/reservations.ts](server/reservations.ts) holds the only SQL that reserves or frees an idea. It takes an optional
-  exchange, for the day Pigeon draws from these lists; Pigeon does not use it yet.
+  exchange, for Pigeon, which draws from these lists. Pigeon has a copy of this file, and its tests compare the two: change
+  it here first, then copy it there.
 - A personal link's token is computed from its id, its version and `ACCOUNTS_SECRET`; it is never kept. Replacing a link
   raises its version.
 - Photos are kept in the database; only [server/photos.ts](server/photos.ts) touches them, so they can move elsewhere.
