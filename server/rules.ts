@@ -1,5 +1,5 @@
-// Four rules, each decided here and nowhere else. The first three were proposed with the mock-up and are not confirmed yet.
-// (Confirmed, and therefore not here: one reservation per idea everywhere, and « Taken in a Pigeon exchange » without a name.)
+// Four rules, each decided here and nowhere else. All are confirmed.
+// (Not here, as nothing else could be chosen: one reservation per idea everywhere, and « Taken in a Pigeon exchange » without a name.)
 import type { Taken } from '../shared/api.ts';
 import type { IdeaRow } from './types.ts';
 import type { Holder } from './reservations.ts';
@@ -15,7 +15,7 @@ export const CANCEL_FREES = true;
 /** Rule 3. Taking back a personal link keeps what its person reserved, so that no gift is bought twice. false: frees it. */
 export const REVOKED_LINK_KEEPS = true;
 
-/** Rule 4, confirmed. Nobody frees an idea someone else took without asking first. A child's list: its parents may ask; an
+/** Rule 4. Nobody frees an idea someone else took without asking first. A child's list: its parents may ask; an
  *  adult's: the relatives who see it; never whoever receives, nor through a personal link. The holder says yes (it is free)
  *  or no (it stays taken). After this many days without an answer, whoever may ask may free it, and the holder is told. */
 export const ANSWER_DAYS = 7;

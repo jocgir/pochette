@@ -43,8 +43,7 @@ Les règles sont dans [server/access.ts](server/access.ts) et [server/views.ts](
 [test/api.test.mjs](test/api.test.mjs) fait deux listes semblables, dont une avec des idées prises et demandées, et compare chaque
 réponse : le statut, les en-têtes et le contenu.
 
-Quatre règles se décident chacune à un seul endroit, [server/rules.ts](server/rules.ts) : la quatrième, demander de libérer
-une idée prise, est confirmée; les trois autres sont proposées et pas encore confirmées.
+Quatre règles se décident chacune à un seul endroit, [server/rules.ts](server/rules.ts). Toutes sont confirmées.
 
 Les textes ne sont pas chiffrés dans la base de données : la personne qui l'administre peut les lire.
 

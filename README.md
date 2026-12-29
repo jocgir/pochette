@@ -39,8 +39,7 @@ The rules are in [server/access.ts](server/access.ts) and [server/views.ts](serv
 [test/api.test.mjs](test/api.test.mjs) makes two lists alike, one with ideas taken and asked for, and compares every answer: status, headers
 and body.
 
-Four rules are each decided in one place, [server/rules.ts](server/rules.ts): the fourth, asking to free a taken idea, is
-confirmed; the other three are proposed and not confirmed yet.
+Four rules are each decided in one place, [server/rules.ts](server/rules.ts). All are confirmed.
 
 The texts are not encrypted in the database: whoever administers it can read them.
 
