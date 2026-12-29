@@ -79,10 +79,19 @@ button {
 
 /* The top bar and the heading, cut with pinking shears */
 .top {
+  position: relative;
+  z-index: 5;
   --cut: 12px;
-  background: var(--deep);
   color: #fff;
   padding-bottom: 26px;
+}
+/* The colour and its zigzag edge are apart: a mask on the bar itself would cut the menus that open from it. */
+.top::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--deep);
   /* 1px above the edge: a height that is not whole would leave a line there. */
   mask: conic-gradient(from -45deg at 50% calc(100% - 1px), #0000, #000 1deg 89deg, #0000 90deg) 50% 0 / calc(2 * var(--cut)) 100% repeat-x;
 }
