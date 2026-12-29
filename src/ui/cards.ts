@@ -1,0 +1,106 @@
+// An idea drawn: its picture (bare, with a ribbon, or wrapped), what it says, and what one may do with it.
+// A ribbon: I know who takes care of it (me, or for a child's parents, someone). Wrapped: someone else took it.
+import type { Given, Idea, ListView, Notice, Role, Taken } from '../../shared/api.ts';
+import { giftBox, RIBBON } from './art.ts';
+import { $$, busy, esc, toast } from './dom.ts';
+import { api } from './api.ts';
+import { h, tx } from './lang.ts';
+import { redraw } from './nav.ts';
+import { longDate, siteOf } from './words.ts';
+
+/** Between a button's words and the idea's title, for screen readers. */
+const OF = ' : ';
+
+export function picture(i: { id: string; photo: string | null; taken?: Taken }, role: Role): string {
+  const wrap = !i.taken ? '' : role === 'manage' || i.taken === 'me' ? 'rib' : 'paper';
+  const image = i.photo ? `<img src="${esc(i.photo)}" alt="" loading="lazy">` : giftBox(i.id);
+  return `<div class="pic">${wrap === 'paper' ? '<div class="paper"></div>' : image}${wrap ? RIBBON : ''}</div>`;
+}
+export const buy = (i: Idea): string =>
+  i.price || i.links.length
+    ? `<div class="buy">${i.price ? `<span class="price">${esc(i.price)}</span>` : ''}${i.links.map(l => `<a href="${esc(l)}" target="_blank" rel="noopener noreferrer">${esc(siteOf(l))}</a>`).join('')}</div>`
+    : '';
+const act = (kind: string, id: string, label: string, name: string, cls = 'ghost'): string =>
+  `<button type="button" class="btn sm ${cls}" data-${kind}="${esc(id)}" aria-label="${esc(`${label}${OF}${name}`)}">${esc(label)}</button>`;
+
+/** What a parent reads of who took an idea. */
+export const takenBy = (i: Idea): string =>
+  !i.by ? '' : i.by.kind === 'exchange' ? tx('idea.byExchange') : tx('idea.byName', { name: i.by.name });
+
+export function ideaCard(l: ListView, i: Idea, sorting = false): string {
+  let state = '',
+    acts: string;
+  if (sorting) acts = act('up', i.id, tx('idea.up'), i.title) + act('down', i.id, tx('idea.down'), i.title);
+  else if (l.edit) {
+    if (i.by) state = `<div class="st held">${esc(takenBy(i))}</div>`;
+    acts =
+      act('got', i.id, tx('idea.received'), i.title) +
+      `<a class="btn sm ghost" href="#l=${encodeURIComponent(l.id)}&edit=${encodeURIComponent(i.id)}" aria-label="${esc(tx('idea.edit') + OF + i.title)}">${h('idea.edit')}</a>`;
+  } else if (i.taken === 'me') {
+    state = `<div class="st held">${h('idea.mine')}</div>`;
+    acts = act('back', i.id, tx('common.cancel'), i.title);
+  } else if (i.taken) acts = `<div class="st soft">${h('idea.taken')}</div>`;
+  else acts = i.taken === null ? act('take', i.id, tx('idea.take'), i.title, '') : '';
+  return `<li class="idea" id="i-${esc(i.id)}">${picture(i, l.role)}<div class="tx"><h3>${esc(i.title)}</h3>${i.note ? `<p>${esc(i.note)}</p>` : ''}${buy(i)}${state}</div><div class="act row">${acts}</div></li>`;
+}
+export const ideas = (l: ListView, sorting = false): string =>
+  `<ul class="ideas">${l.ideas.map(i => ideaCard(l, i, sorting)).join('')}</ul>`;
+
+/** The gifts I gave, with their thanks. */
+export const givenList = (given: Given[]): string =>
+  given.length
+    ? `<section><h2>${h('home.given')}</h2><ul class="gifts">${given
+        .map(
+          g =>
+            `<li>${picture({ id: g.id, photo: g.photo }, 'read')}<div><h3>${esc(g.title)}</h3><p class="soft">${h('home.givenOn', { list: g.list, when: longDate(g.on) })}</p>${g.thanks ? `<blockquote>${esc(g.thanks)}</blockquote>` : ''}</div></li>`,
+        )
+        .join('')}</ul></section>`
+    : '';
+
+/** What someone who had taken an idea must know. */
+export const notices = (list: Notice[]): string =>
+  list
+    .map(n => {
+      const say = { title: n.title, list: n.list };
+      const text =
+        n.what === 'removed'
+          ? h(n.own ? 'notice.removedOwn' : 'notice.removed', say)
+          : h(n.what === 'exchange' ? 'notice.exchange' : 'notice.released', say);
+      return `<div class="gold-note" role="status"><span>${text}</span><span class="row">${n.again ? `<button type="button" class="txt" data-keep="${esc(n.id)}">${h('notice.keep')}</button>` : ''}<button type="button" class="txt" data-drop="${esc(n.id)}">${h('notice.ok')}</button></span></div>`;
+    })
+    .join('');
+
+/** The buttons of the ideas and notices on the page. `base`: '' signed in, « /guest/<token> » behind a personal link. */
+export function bindTaking(base = ''): void {
+  const on = (kind: string, run: (id: string) => Promise<string | null>): void => {
+    for (const b of $$<HTMLButtonElement>(`[data-${kind}]`))
+      b.onclick = () =>
+        busy(b, async () => {
+          const id = b.dataset[kind]!;
+          try {
+            const said = await run(id);
+            if (said) toast(said);
+          } finally {
+            // Refused or not, the page shows what is true now.
+            await redraw();
+            document.querySelector<HTMLElement>(`#i-${CSS.escape(id)} .act button`)?.focus({ preventScroll: true });
+          }
+        });
+  };
+  on('take', async id => {
+    await api('PUT', `${base}/ideas/${encodeURIComponent(id)}/reserve`);
+    return tx('idea.takenNow');
+  });
+  on('back', async id => {
+    await api('DELETE', `${base}/ideas/${encodeURIComponent(id)}/reserve`);
+    return tx('idea.freeNow');
+  });
+  on('keep', async id => {
+    await api('POST', `${base}/notices/${encodeURIComponent(id)}/keep`);
+    return tx('idea.takenNow');
+  });
+  on('drop', async id => {
+    await api('DELETE', `${base}/notices/${encodeURIComponent(id)}`);
+    return null;
+  });
+}

@@ -1,0 +1,28 @@
+name = "pochette"
+compatibility_date = "2026-11-01"
+pages_build_output_dir = "public"
+
+# Pigeon's database: Pochette has its own tables there (their names start with « gift_ »), changed through the files in
+# migrations/ and tracked apart from Pigeon's.
+[[d1_databases]]
+binding = "DB"
+database_name = "pigeon"
+database_id = "replace-with-the-pigeon-database-id"
+migrations_dir = "migrations"
+migrations_table = "pochette_migrations"
+
+# The shared database of descaps.ca (Potluck's): the accounts, their sessions and addresses, and the groups. Pochette
+# signs people up and in there (descaps-common's shared accounts) and reads the groups; it never changes its schema.
+[[d1_databases]]
+binding = "PL"
+database_name = "potluck"
+database_id = "replace-with-the-potluck-database-id"
+
+[vars]
+# The session cookie is set for this domain, so that one sign-in is valid in every app of descaps.ca.
+COOKIE_DOMAIN = "descaps.ca"
+# Pochette's address on the shared domain: elsewhere (pages.dev), people are sent there. Set it once that address answers.
+# POCHETTE_URL = "https://pochette.descaps.ca"
+# A secret, not a var: ACCOUNTS_SECRET, the same in every app (npx descaps-secrets push). Never change it.
+# Locally, npx descaps-secrets local writes .dev.vars: ACCOUNTS_SECRET=local-secret and DEV=1 (codes are shown on the
+# page instead of emailed).
