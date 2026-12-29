@@ -321,7 +321,7 @@ textarea {
 input[type="date"] {
   appearance: none;
 }
-input[type="file"] {
+input[type="file"]:not(.ap-file) {
   width: 100%;
   font-size: 14px;
 }
