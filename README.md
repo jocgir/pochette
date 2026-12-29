@@ -80,5 +80,11 @@ Or sign up on http://127.0.0.1:8798: the code shows on the page.
 
 ## Put it online
 
-Not done yet: there is no deployment. The migrations (`npm run db:remote`) must go before the code that needs them,
-Pigeon's included: without `0002`, Pigeon does as if Pochette was not there.
+Pochette is at https://pochette.descaps.ca (Cloudflare Pages, project `pochette`). Nothing is automatic: a push to `main` only
+runs the tests.
+
+1. `npx descaps-secrets local` writes `wrangler.toml`, and `npx descaps-secrets push` says which secrets Cloudflare lacks
+   (`--yes` sends them): [secrets.json](secrets.json) holds references to 1Password, never a value.
+2. `npm run db:remote` applies the migrations. They go before the code that needs them, Pigeon's included: without `0002`,
+   Pigeon does as if Pochette was not there.
+3. `npm run deploy` builds and publishes.
