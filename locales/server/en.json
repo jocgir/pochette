@@ -21,6 +21,8 @@
   "idea.notYours": "You are not taking care of this idea.",
   "idea.ownList": "Reservations are for relatives and friends, not for whoever keeps the list.",
   "idea.hidden": "You are keeping the surprise: first show who is taking care of what.",
+  "idea.noRequest": "There is no longer a request to answer for this idea.",
+  "idea.notNow": "Not possible for now: the page shows where the request stands.",
   "share.bad": "This sharing choice is not valid.",
   "share.notMine": "You can only share with your groups, their sub-groups and their members.",
   "link.badUrl": "This web address is not valid.",

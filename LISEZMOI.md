@@ -17,6 +17,11 @@ libre (AGPL-3.0).
   personnel : un par personne, qui réserve et annule sans compte.
 - **« Je m'en occupe »** : une seule réservation par idée, peu importe où elle est faite. De deux personnes au même instant,
   une seule l'obtient.
+- **Demander de libérer une idée prise** : les parents d'un enfant, ou les proches qui voient la liste d'un adulte, le
+  demandent; la personne qui l'a prise répond oui (l'idée est libre) ou non (elle reste prise, et on peut la redemander
+  30 jours plus tard). Après 7 jours sans réponse, qui peut demander peut libérer l'idée, après un avertissement : le cadeau
+  est peut-être déjà acheté. La personne qui l'avait prise en est avertie et peut la reprendre. Personne ne libère plus une
+  idée d'un seul geste. Une demande se voit seulement en ouvrant Pochette ou Pigeon : aucun message n'est envoyé.
 - **Les cadeaux reçus** : l'idée passe aux archives avec sa date, qui l'a offerte, une photo et un remerciement, que lit la
   personne qui l'avait réservée.
 - **Des avis** : qui avait pris une idée est averti quand elle est retirée ou libérée.
@@ -24,19 +29,20 @@ libre (AGPL-3.0).
 
 ## Qui voit quoi
 
-| | Les idées | Qu'une idée est prise | Par qui | Modifie la liste |
-|---|---|---|---|---|
-| Qui reçoit les cadeaux (sa propre liste, ou un enfant qui a un compte) | oui | **jamais** | jamais | sa propre liste seulement |
-| Les parents d'un enfant | oui | oui, sauf s'ils gardent la surprise | oui, mais pas pour un échange Pigeon | oui |
-| Un proche avec qui la liste est partagée, ou un lien personnel | oui | oui | non | non |
-| Toute autre personne | non (404) | non | non | non |
+| | Les idées | Qu'une idée est prise | Par qui | Demande de la libérer | Modifie la liste |
+|---|---|---|---|---|---|
+| Qui reçoit les cadeaux (sa propre liste, ou un enfant qui a un compte) | oui | **jamais** | jamais | jamais | sa propre liste seulement |
+| Les parents d'un enfant | oui | oui, sauf s'ils gardent la surprise | oui, mais pas pour un échange Pigeon | oui, sauf s'ils gardent la surprise | oui |
+| Un proche avec qui la liste est partagée | oui | oui | non | sur la liste d'un adulte | non |
+| Un lien personnel | oui | oui | non | non | non |
+| Toute autre personne | non (404) | non | non | non | non |
 
 Les règles sont dans [server/access.ts](server/access.ts) et [server/views.ts](server/views.ts). Pour qui ne doit pas savoir,
-[test/api.test.mjs](test/api.test.mjs) fait deux listes semblables, dont une avec des idées prises, et compare chaque
+[test/api.test.mjs](test/api.test.mjs) fait deux listes semblables, dont une avec des idées prises et demandées, et compare chaque
 réponse : le statut, les en-têtes et le contenu.
 
-Quatre règles sont proposées et pas encore confirmées; chacune se décide à un seul endroit,
-[server/rules.ts](server/rules.ts).
+Quatre règles se décident chacune à un seul endroit, [server/rules.ts](server/rules.ts) : la quatrième, demander de libérer
+une idée prise, est confirmée; les trois autres sont proposées et pas encore confirmées.
 
 Les textes ne sont pas chiffrés dans la base de données : la personne qui l'administre peut les lire.
 
@@ -75,4 +81,4 @@ personne. On peut aussi s'inscrire sur http://127.0.0.1:8798 : le code s'affiche
 ## La mettre en ligne
 
 Pas encore fait : il n'y a aucun déploiement. Les migrations (`npm run db:remote`) doivent passer avant le code qui en a
-besoin.
+besoin, celui de Pigeon compris : sans `0002`, Pigeon fait comme si Pochette n'était pas là.

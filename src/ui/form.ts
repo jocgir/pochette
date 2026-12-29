@@ -3,7 +3,7 @@ import type { Created, Idea, ListView, PageRead } from '../../shared/api.ts';
 import { addressIn } from '../../shared/address.ts';
 import { LIMITS } from '../../shared/gift.ts';
 import { giftBox } from './art.ts';
-import { takenBy } from './cards.ts';
+import { askingAct, askingText, bindAsking, takenBy } from './cards.ts';
 import { $, app, ask, busy, esc, oops, toast, val } from './dom.ts';
 import { api, upload } from './api.ts';
 import { h, tx } from './lang.ts';
@@ -110,17 +110,11 @@ export async function viewEdit(list: string, id: string): Promise<void> {
   }
   pageTitle(i.title);
   app.innerHTML = `${top(nav, hero(h('form.edit'), esc(i.title), backTo(listHref(l.id), listName(l))))}<main class="wrap narrow">${fields(i, tx('common.save'), i.id)}
-  ${i.by ? `<div class="word row between mt2"><span>${esc(takenBy(i))}</span><button type="button" class="txt" id="free">${h('form.free')}</button></div>` : ''}
+  ${i.by ? `<div class="word row between mt2"><span>${esc(i.taken === 'me' ? tx('idea.mine') : takenBy(i))}${askingText(i) ? `<br><small>${esc(askingText(i))}</small>` : ''}</span>${askingAct(i)}</div>` : ''}
   <p class="mt2"><button type="button" class="txt" id="del">${h('form.delete')}</button></p></main>${footer()}`;
   bind(l, i.id, null);
   const back = listHref(l.id).slice(1);
-  if (i.by)
-    $('#free').onclick = () =>
-      ask(tx('form.free'), tx('form.freeHint'), tx('form.free'), async () => {
-        await api('POST', `/ideas/${encodeURIComponent(i.id)}/release`);
-        go(back);
-        toast(tx('idea.freeNow'));
-      });
+  bindAsking();
   // The same words whether or not the page knows that someone took it, unless the parents see it.
   $('#del').onclick = () =>
     ask(

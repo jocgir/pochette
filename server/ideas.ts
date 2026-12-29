@@ -9,10 +9,10 @@ import { needAccount, type Account } from './account.ts';
 import { accountHolder } from './lists.ts';
 import { readPage } from './page.ts';
 import { isKind, keepWebPhoto, photoResponse, removePhoto, savePhoto } from './photos.ts';
-import { dismiss, free, release, reserve, takeAgain, tell, type Holder } from './reservations.ts';
-import { PARENT_MAY_FREE } from './rules.ts';
+import { answer, ask, dismiss, force, free, release, reserve, takeAgain, tell, type Holder } from './reservations.ts';
 import type { Body, Env, IdeaRow } from './types.ts';
 import { clip, fail, json, now, rid, safeUrl } from './util.ts';
+import { mayAsk, maySee } from './views.ts';
 
 const done = (): Response => json({ ok: true } satisfies Ok);
 export const ideaRow = (env: Env, id: string): Promise<IdeaRow | null> =>
@@ -117,33 +117,52 @@ export async function take(env: Env, id: string, who: Holder): Promise<Response>
 export async function giveBack(env: Env, id: string, who: Holder): Promise<Response> {
   return (await release(env.DB, id, who)) ? done() : fail(409, 'idea.notYours');
 }
-/** What a relative sees of an idea, to reserve it or not. Whoever may change the list is refused, taken or not. */
-async function asRelative(env: Env, req: Request, id: string): Promise<{ who: Holder; i: IdeaRow; s: Seen | null }> {
+/** The holder's answer to a request to free the idea: { free: true } for yes. */
+export async function reply(env: Env, id: string, who: Holder, b: Body): Promise<Response> {
+  const yes = typeof b.free === 'boolean' ? b.free : fail(400, 'idea.noRequest');
+  return (await answer(env.DB, id, who, yes)) ? done() : fail(409, 'idea.noRequest');
+}
+/** An idea, and what the signed-in person is to its list (null: nothing, or not any more). */
+async function looking(env: Env, req: Request, id: string): Promise<{ who: Holder; i: IdeaRow; s: Seen | null }> {
   const me = await needAccount(env, req),
-    who = accountHolder(me.id),
-    i = (await ideaRow(env, id)) || fail(404, 'idea.notFound'),
-    s = await seenBy(env, me, i.list_id);
-  if (s && s.role !== 'read') fail(403, 'idea.ownList');
-  return { who, i, s };
+    i = (await ideaRow(env, id)) || fail(404, 'idea.notFound');
+  return { who: accountHolder(me.id), i, s: await seenBy(env, me, i.list_id) };
 }
-/** PUT /api/ideas/:id/reserve: « I'll take care of it ». */
+/** PUT /api/ideas/:id/reserve: « I'll take care of it ». Whoever may change the list is refused, taken or not. */
 export async function reserveIdea(env: Env, req: Request, id: string): Promise<Response> {
-  const { who, s } = await asRelative(env, req, id);
-  return s ? take(env, id, who) : fail(404, 'idea.notFound');
+  const { who, s } = await looking(env, req, id);
+  if (!s) fail(404, 'idea.notFound');
+  return s.role === 'read' ? take(env, id, who) : fail(403, 'idea.ownList');
 }
-/** DELETE /api/ideas/:id/reserve. Someone the list is no longer shared with may still give back what they took. */
-export async function cancelIdea(env: Env, req: Request, id: string): Promise<Response> {
-  const { who, i, s } = await asRelative(env, req, id);
-  return s || holds(i, who) ? giveBack(env, id, who) : fail(404, 'idea.notFound');
+/** The signed-in person as a holder. Someone the list is no longer shared with may still answer for what they took; so may
+ *  a parent (in an exchange of Pigeon, or before they kept the list). Whoever receives is refused, taken or not. */
+async function asHolder(env: Env, req: Request, id: string): Promise<Holder> {
+  const { who, i, s } = await looking(env, req, id),
+    mine = holds(i, who);
+  if (s?.role === 'own' || (s?.role === 'manage' && !mine)) fail(403, 'idea.ownList');
+  return s || mine ? who : fail(404, 'idea.notFound');
 }
-/** POST /api/ideas/:id/release: a parent frees an idea (server/rules.ts, rule 4). Not on one's own list, nor while the
- *  parents keep the surprise: refused before looking, so the refusal says nothing. */
-export async function releaseIdea(env: Env, req: Request, id: string): Promise<Response> {
-  const { s } = await editable(env, req, id);
-  if (s.role !== 'manage' || !PARENT_MAY_FREE) fail(403, 'idea.ownList');
-  if (s.list.hide) fail(403, 'idea.hidden');
-  await env.DB.batch(free(env.DB, id));
-  return done();
+/** DELETE /api/ideas/:id/reserve */
+export const cancelIdea = async (env: Env, req: Request, id: string): Promise<Response> => giveBack(env, id, await asHolder(env, req, id));
+/** POST /api/ideas/:id/answer { free } */
+export const answerAsk = async (env: Env, req: Request, id: string, b: Body): Promise<Response> =>
+  reply(env, id, await asHolder(env, req, id), b);
+/** Someone who may ask for a taken idea (server/rules.ts, rule 4). Whoever receives, a relative on a child's list and the
+ *  parents who keep the surprise are refused before looking, so the refusal says nothing. */
+async function asAsker(env: Env, req: Request, id: string): Promise<Holder> {
+  const { who, s } = await looking(env, req, id);
+  if (!s) fail(404, 'idea.notFound');
+  if (s.role === 'own') fail(403, 'idea.ownList');
+  if (!mayAsk(s.list, s.role)) fail(403, 'list.readOnly');
+  return maySee(s.list, s.role) ? who : fail(403, 'idea.hidden');
+}
+/** POST /api/ideas/:id/ask: asks whoever took it to free it. */
+export async function askIdea(env: Env, req: Request, id: string): Promise<Response> {
+  return (await ask(env.DB, id, await asAsker(env, req, id))) ? done() : fail(409, 'idea.notNow');
+}
+/** POST /api/ideas/:id/force: frees it, after too long without an answer. */
+export async function forceIdea(env: Env, req: Request, id: string): Promise<Response> {
+  return (await force(env.DB, id, await asAsker(env, req, id))) ? done() : fail(409, 'idea.notNow');
 }
 
 // ---------- notices ----------

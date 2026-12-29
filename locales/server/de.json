@@ -21,6 +21,8 @@
   "idea.notYours": "Du kümmerst dich nicht um diese Idee.",
   "idea.ownList": "Reservierungen sind für die Liebsten, nicht für die, die die Liste führen.",
   "idea.hidden": "Du bewahrst die Überraschung: Zeige zuerst an, wer sich um was kümmert.",
+  "idea.noRequest": "Für diese Idee gibt es keine Anfrage mehr zu beantworten.",
+  "idea.notNow": "Das geht gerade nicht: Die Seite zeigt, wie es um die Anfrage steht.",
   "share.bad": "Diese Freigabe ist nicht gültig.",
   "share.notMine": "Du kannst nur mit deinen Gruppen, ihren Untergruppen und ihren Mitgliedern teilen.",
   "link.badUrl": "Diese Webadresse ist ungültig.",

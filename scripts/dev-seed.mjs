@@ -68,6 +68,8 @@ const idea = (n, list, title, more = {}) => [
   more.by?.[1],
   more.exchange,
   more.by ? T : null,
+  // Asked for, this many days ago.
+  more.asked ? new Date(Date.now() - more.asked * 864e5).toISOString() : null,
   more.on,
   more.from,
   more.thanks,
@@ -88,12 +90,12 @@ run(
     insert('gift_links', 'id,list_id,name,created', [['dev-link', 'dev-list-mia', 'Voisine Rita', T]]) +
     insert(
       'gift_ideas',
-      'id,list_id,title,links,price,note,pos,holder_kind,holder_id,exchange,reserved_at,received_on,given_by,thanks,created',
+      'id,list_id,title,links,price,note,pos,holder_kind,holder_id,exchange,reserved_at,asked_at,received_on,given_by,thanks,created',
       [
         idea(1, 'dev-list-mia', 'Renard en peluche', { price: '35 $', links: ['https://example.com/renard'], by: ['account', id('lise')] }),
         idea(2, 'dev-list-mia', 'Livre sur la forêt', { price: '22 $', note: 'Couverture rigide' }),
         idea(3, 'dev-list-mia', 'Train en bois', { price: '49,99 $', by: ['person', 'dev-pigeon'], exchange: 'dev-exchange' }),
-        idea(4, 'dev-list-mia', 'Bottes de pluie', { note: 'Pointure 28, jaunes', by: ['link', 'dev-link'] }),
+        idea(4, 'dev-list-mia', 'Bottes de pluie', { note: 'Pointure 28, jaunes', by: ['link', 'dev-link'], asked: 2 }),
         idea(5, 'dev-list-mia', 'Jeu de mémoire'),
         idea(6, 'dev-list-mia', 'Casse-tête', {
           by: ['account', id('marc')],
@@ -101,7 +103,7 @@ run(
           from: 'Oncle Marc',
           thanks: 'Merci! On l’a fait trois fois.',
         }),
-        idea(7, 'dev-list-alex', 'Tuque en laine', { price: '40 $', by: ['account', id('lise')] }),
+        idea(7, 'dev-list-alex', 'Tuque en laine', { price: '40 $', by: ['account', id('lise')], asked: 8 }),
         idea(8, 'dev-list-alex', 'Café en grains'),
       ],
     ),
@@ -113,4 +115,6 @@ console.log(`Ready. Start the app (npm run dev), then open http://127.0.0.1:8798
 ${people.map(([p, , who]) => `  document.cookie = 'pl_session=${id(p)}; path=/'; location.reload()   // ${who}`).join('\n')}
 or sign in on the page with alex@example.test: the code shows there.
 The neighbour's personal link, without an account (use a private window):
-  http://127.0.0.1:8798/#g=${token}`);
+  http://127.0.0.1:8798/#g=${token}
+The parent asked the neighbour, 2 days ago, to free « Bottes de pluie »: her link shows it. « Tuque en laine », on Alex's own
+list, was asked for 8 days ago without an answer from Lise: Marc may free it, and Alex sees nothing.`);

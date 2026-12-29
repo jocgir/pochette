@@ -1,7 +1,7 @@
 // Home (#): the lists I see, what I take care of, what I gave; or the welcome page, signed out.
 import type { Created, Home, ListCard, ShareOptions } from '../../shared/api.ts';
 import { LIMITS } from '../../shared/gift.ts';
-import { bindTaking, buy, givenList, notices, picture } from './cards.ts';
+import { bindTaking, buy, givenList, notices, picture, requests } from './cards.ts';
 import { $, $$, app, busy, dialog, esc, val } from './dom.ts';
 import { api } from './api.ts';
 import { h, tx } from './lang.ts';
@@ -43,7 +43,7 @@ export async function viewHome(): Promise<void> {
   }
   const kept = d.lists.filter(l => l.role !== 'read'),
     shared = d.lists.filter(l => l.role === 'read');
-  app.innerHTML = `${top(navLinks(s, 'lists'), hero(h('home.title'), h('home.sub'), '', `<button type="button" class="btn gold" id="newList">${h('home.new')}</button>`))}<main class="wrap">${notices(d.notices)}
+  app.innerHTML = `${top(navLinks(s, 'lists'), hero(h('home.title'), h('home.sub'), '', `<button type="button" class="btn gold" id="newList">${h('home.new')}</button>`))}<main class="wrap">${requests(d.holding)}${notices(d.notices)}
   ${kept.length ? `<section><h2>${h('home.kept')}</h2>${cards(kept)}</section>` : ''}
   ${shared.length ? `<section><h2>${h('home.shared')}</h2>${cards(shared)}</section>` : ''}
   ${d.lists.length ? '' : `<p class="empty">${h('home.empty')}</p>`}

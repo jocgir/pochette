@@ -21,6 +21,8 @@
   "idea.notYours": "No te encargas de esta idea.",
   "idea.ownList": "Las reservas son para los seres queridos, no para quien lleva la lista.",
   "idea.hidden": "Estás manteniendo la sorpresa: muestra primero quién se encarga de qué.",
+  "idea.noRequest": "Ya no hay ninguna petición que responder para esta idea.",
+  "idea.notNow": "No es posible por ahora: la página muestra cómo va la petición.",
   "share.bad": "Esta elección para compartir no es válida.",
   "share.notMine": "Solo puedes compartir con tus grupos, sus subgrupos y sus miembros.",
   "link.badUrl": "Esta dirección web no es válida.",

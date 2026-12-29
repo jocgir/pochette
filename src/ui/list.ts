@@ -1,7 +1,7 @@
 // A list: for whoever keeps it (#l=<list>), for a relative, and behind a personal link (#g=<token>).
 import type { GuestView, ListView } from '../../shared/api.ts';
 import { LIMITS } from '../../shared/gift.ts';
-import { bindTaking, givenList, ideas, notices } from './cards.ts';
+import { bindAsking, bindTaking, givenList, ideas, notices, requestsIn } from './cards.ts';
 import { $, $$, app, busy, dialog, esc, oops, toast, val } from './dom.ts';
 import { api } from './api.ts';
 import { h, tx } from './lang.ts';
@@ -49,19 +49,22 @@ export async function viewList(id: string): Promise<void> {
   if (!l.edit) {
     const sub =
       l.role === 'own' ? h('list.blind') : h('list.howTo') + ' ' + (l.child ? h('list.parentsSee') : h('list.ownBlind', { name }));
-    app.innerHTML = `${top(nav, hero(l.role === 'own' ? esc(name) : h('list.for', { name }), sub, back))}<main class="wrap">${l.word ? `<p class="word">${esc(l.word)}</p>` : ''}${l.ideas.length ? ideas(l) : `<p class="empty">${h('list.none')}</p>`}</main>${footer()}`;
+    app.innerHTML = `${top(nav, hero(l.role === 'own' ? esc(name) : h('list.for', { name }), sub, back))}<main class="wrap">${requestsIn(l)}${l.word ? `<p class="word">${esc(l.word)}</p>` : ''}${l.ideas.length ? ideas(l) : `<p class="empty">${h('list.none')}</p>`}</main>${footer()}`;
     bindTaking();
+    bindAsking();
     return;
   }
   const own = l.own!,
     who = [...own.shares.map(x => x.name), ...own.links.map(x => x.name)],
     sort = sorting === l.id && l.ideas.length > 1;
   const actions = `<a class="btn gold" href="${listHref(l.id, '&new')}">${h('add.title')}</a><a class="btn line" href="${listHref(l.id, '&share')}">${h('share.open')}</a><a class="btn line" href="${listHref(l.id, '&received')}">${h('received.open', { n: own.received.length })}</a>`;
-  app.innerHTML = `${top(nav, hero(esc(name), who.length ? h('list.sharedWith', { names: names(who) }) : h('list.notShared'), back, actions))}<main class="wrap">
+  app.innerHTML = `${top(nav, hero(esc(name), who.length ? h('list.sharedWith', { names: names(who) }) : h('list.notShared'), back, actions))}<main class="wrap">${requestsIn(l)}
   <div class="row between"><div class="word">${l.word ? esc(l.word) : `<span class="soft">${h('list.wordHint')}</span>`} <button type="button" class="txt" id="word">${h('idea.edit')}</button></div>
   ${l.role === 'own' ? `<p class="soft">${h('list.blind')}</p>` : `<label class="chk"><input type="checkbox" id="hide" ${own.hide ? 'checked' : ''}><span>${h('list.hide')}<small>${h('list.hideHint')}</small></span></label>`}</div>
   ${l.ideas.length > 1 ? `<button type="button" class="txt" id="sort" aria-pressed="${sort}">${h(sort ? 'list.sortDone' : 'list.sort')}</button>` : ''}
   ${l.ideas.length ? ideas(l, sort) : `<p class="empty">${h('list.noneYet')}</p>`}</main>${footer()}`;
+  bindTaking();
+  bindAsking();
   $('#word').onclick = () => editWord(l);
   const hide = document.querySelector<HTMLInputElement>('#hide');
   if (hide)
@@ -132,6 +135,6 @@ export async function viewGuest(token: string): Promise<void> {
   const sub = g.preview
     ? h('guest.preview')
     : h('list.howTo') + ' ' + (l.child ? h('list.parentsSee') : h('list.ownBlind', { name: l.name }));
-  app.innerHTML = `${top('', hero(h('list.for', { name: l.name }), sub), here)}<main class="wrap">${notices(g.notices)}${l.word ? `<p class="word">${esc(l.word)}</p>` : ''}${l.ideas.length ? ideas(l) : `<p class="empty">${h('list.none')}</p>`}${givenList(g.given)}<p class="soft mt2">${h('guest.yours', { name: g.name })}</p></main>${footer()}`;
+  app.innerHTML = `${top('', hero(h('list.for', { name: l.name }), sub), here)}<main class="wrap">${requestsIn(l)}${notices(g.notices)}${l.word ? `<p class="word">${esc(l.word)}</p>` : ''}${l.ideas.length ? ideas(l) : `<p class="empty">${h('list.none')}</p>`}${givenList(g.given)}<p class="soft mt2">${h('guest.yours', { name: g.name })}</p></main>${footer()}`;
   bindTaking(base);
 }

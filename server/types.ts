@@ -40,6 +40,8 @@ export interface IdeaRow {
   holder_kind: 'account' | 'link' | 'person' | null;
   holder_id: string | null;
   exchange: string | null;
+  asked_at: string | null;
+  refused_at: string | null;
   received_on: string | null;
   given_by: string | null;
   thanks: string | null;

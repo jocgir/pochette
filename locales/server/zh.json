@@ -21,6 +21,8 @@
   "idea.notYours": "这个点子不是由你负责的。",
   "idea.ownList": "预订是给亲友用的，不是给管理清单的人用的。",
   "idea.hidden": "你正在保留惊喜：请先显示谁负责什么。",
+  "idea.noRequest": "这个点子已没有需要回复的请求。",
+  "idea.notNow": "目前无法操作：页面会显示请求的进展。",
   "share.bad": "这个分享选择无效。",
   "share.notMine": "你只能与自己的群组、其子群组和成员分享。",
   "link.badUrl": "这个网址无效。",

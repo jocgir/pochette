@@ -14,6 +14,10 @@ others see that it is taken, so no gift is bought twice, and whoever will receiv
 - **Sharing** with groups, sub-groups and people of descaps.ca, and with anyone else by a personal link: one per person,
   who reserves and cancels without an account.
 - **« I'll take care of it »**: one reservation per idea, wherever it is made. Of two people at the same instant, one gets it.
+- **Asking to free a taken idea**: a child's parents, or the relatives who see an adult's list, ask; whoever took it answers
+  yes (it is free) or no (it stays taken, and may be asked for again 30 days later). After 7 days without an answer, whoever
+  may ask may free it, after a warning that the gift may already be bought; its holder is told and may take it again.
+  Nobody frees an idea at once any more. A request is only seen by opening Pochette or Pigeon: no message is sent.
 - **Gifts received**: an idea goes to the archive with its date, who gave it, a photo and a thank-you note, which whoever had
   reserved it reads.
 - **Notices**: whoever took an idea is told when it is removed or freed.
@@ -21,18 +25,20 @@ others see that it is taken, so no gift is bought twice, and whoever will receiv
 
 ## Who sees what
 
-| | Ideas | That an idea is taken | By whom | Changes the list |
-|---|---|---|---|---|
-| Whoever receives the gifts (their own list, or a child with an account) | yes | **never** | never | their own list only |
-| A child's parents | yes | yes, unless they keep the surprise | yes, but not for a Pigeon exchange | yes |
-| A relative the list is shared with, or a personal link | yes | yes | no | no |
-| Anyone else | no (404) | no | no | no |
+| | Ideas | That an idea is taken | By whom | Asks to free it | Changes the list |
+|---|---|---|---|---|---|
+| Whoever receives the gifts (their own list, or a child with an account) | yes | **never** | never | never | their own list only |
+| A child's parents | yes | yes, unless they keep the surprise | yes, but not for a Pigeon exchange | yes, unless they keep the surprise | yes |
+| A relative the list is shared with | yes | yes | no | on an adult's list | no |
+| A personal link | yes | yes | no | no | no |
+| Anyone else | no (404) | no | no | no | no |
 
 The rules are in [server/access.ts](server/access.ts) and [server/views.ts](server/views.ts). For whoever must not know,
-[test/api.test.mjs](test/api.test.mjs) makes two lists alike, one with ideas taken, and compares every answer: status, headers
+[test/api.test.mjs](test/api.test.mjs) makes two lists alike, one with ideas taken and asked for, and compares every answer: status, headers
 and body.
 
-Four rules are proposed and not confirmed yet; each is decided in one place, [server/rules.ts](server/rules.ts).
+Four rules are each decided in one place, [server/rules.ts](server/rules.ts): the fourth, asking to free a taken idea, is
+confirmed; the other three are proposed and not confirmed yet.
 
 The texts are not encrypted in the database: whoever administers it can read them.
 
@@ -70,4 +76,5 @@ Or sign up on http://127.0.0.1:8798: the code shows on the page.
 
 ## Put it online
 
-Not done yet: there is no deployment. The migrations (`npm run db:remote`) must go before the code that needs them.
+Not done yet: there is no deployment. The migrations (`npm run db:remote`) must go before the code that needs them,
+Pigeon's included: without `0002`, Pigeon does as if Pochette was not there.

@@ -1,9 +1,9 @@
 // What each person is told of a list and its ideas. Everything the API says of a reservation goes through ideaOut().
-import type { Given, Holding, Idea, ListCard, ListView, Notice, Received, Role, Taken } from '../shared/api.ts';
+import type { Asking, Given, Holding, Idea, ListCard, ListView, Notice, Received, Role, Taken } from '../shared/api.ts';
 import { memberName } from './account.ts';
 import { photoAddress } from './photos.ts';
 import type { Holder } from './reservations.ts';
-import { takenFor } from './rules.ts';
+import { ANSWER_DAYS, ASK_AGAIN_DAYS, takenFor } from './rules.ts';
 import type { Env, IdeaRow, ListRow } from './types.ts';
 import { inJson, parseList } from './util.ts';
 
@@ -17,6 +17,18 @@ export interface Viewer {
 }
 /** Whether this person may know that ideas of this list are taken: never whoever receives, nor parents who chose not to. */
 export const maySee = (l: Pick<ListRow, 'hide'>, role: Role): boolean => role !== 'own' && !(role === 'manage' && l.hide);
+
+/** Who may ask for an idea of this list that someone else took (server/rules.ts, rule 4). */
+export const mayAsk = (l: Pick<ListRow, 'child'>, role: Role): boolean => role === (l.child ? 'manage' : 'read');
+const later = (iso: string, days: number): string => new Date(Date.parse(iso) + days * 864e5).toISOString();
+function askingOf(i: IdeaRow): Asking {
+  const now = new Date().toISOString(),
+    again = i.refused_at && later(i.refused_at, ASK_AGAIN_DAYS);
+  if (again && again > now) return { state: 'refused', next: again };
+  if (!i.asked_at || again) return { state: 'can' };
+  const next = later(i.asked_at, ANSWER_DAYS);
+  return next > now ? { state: 'waiting', on: i.asked_at, next } : { state: 'overdue', on: i.asked_at };
+}
 
 export function ideaOut(l: ListRow, i: IdeaRow, v: Viewer): Idea {
   const o: Idea = {
@@ -35,6 +47,8 @@ export function ideaOut(l: ListRow, i: IdeaRow, v: Viewer): Idea {
       i.exchange || i.holder_kind === 'person'
         ? { kind: 'exchange' }
         : { kind: 'name', name: v.names?.get(`${i.holder_kind}:${i.holder_id}`) ?? '?' };
+  if (o.taken === 'other' && mayAsk(l, v.role)) o.asking = askingOf(i);
+  if (o.taken === 'me' && i.asked_at && !i.refused_at) o.answerBy = later(i.asked_at, ANSWER_DAYS);
   return o;
 }
 export function cardOut(l: ListRow, ideas: IdeaRow[], v: Viewer): ListCard {
@@ -106,7 +120,7 @@ export async function heldBy(env: Env, who: Holder, not: string[], base?: string
   const v: Viewer = { role: 'read', who, base },
     list = (i: Held) => ({ id: i.list_id, name: i.list_name, child: i.list_child, hide: 0 }) as ListRow;
   return {
-    holding: rows.filter(i => !i.received_on).map(i => ({ ...ideaOut(list(i), i, v), list: i.list_name })),
+    holding: rows.filter(i => !i.received_on).map(i => ({ ...ideaOut(list(i), i, v), list: i.list_name, own: !i.list_child })),
     given: rows
       .filter(i => i.received_on)
       .map(i => ({

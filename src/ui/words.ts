@@ -11,6 +11,9 @@ export const longDate = (day: string): string => {
   const [y, m, d] = day.split('-').map(Number);
   return new Date(y, m - 1, d).toLocaleDateString(locale(lang()), { day: 'numeric', month: 'long', year: 'numeric' });
 };
+/** The day of an instant, here. */
+export const dayOf = (iso: string): string =>
+  new Date(iso).toLocaleDateString(locale(lang()), { day: 'numeric', month: 'long', year: 'numeric' });
 export const siteOf = (url: string): string => {
   try {
     return new URL(url).hostname.replace(/^www\./, '');

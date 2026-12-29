@@ -134,7 +134,9 @@ test('nothing without an account', async () => {
     ['DELETE', '/ideas/x'],
     ['PUT', '/ideas/x/reserve'],
     ['DELETE', '/ideas/x/reserve'],
-    ['POST', '/ideas/x/release'],
+    ['POST', '/ideas/x/ask'],
+    ['POST', '/ideas/x/answer'],
+    ['POST', '/ideas/x/force'],
     ['PUT', '/ideas/x/received'],
     ['DELETE', '/ideas/x/received'],
     ['GET', '/ideas/x/photo/idea'],
@@ -178,7 +180,6 @@ test("a child's list: both parents keep it, relatives read it, a stranger finds 
     ['DELETE', '/ideas/' + K.ideas[0]],
     ['PATCH', '/ideas/' + K.ideas[0], { title: 'x' }],
     ['PUT', `/ideas/${K.ideas[0]}/received`, { on: today }],
-    ['POST', `/ideas/${K.ideas[0]}/release`, {}],
   ]) {
     await no(403, 'list.readOnly', m, p, b, LISE);
     await no(403, 'list.readOnly', m, p, b, THEO);
@@ -224,7 +225,7 @@ test('a relative never learns who took an idea; the parents do, unless they keep
   await ok('PATCH', '/lists/' + K.id, { hide: true }, ANA);
   for (const who of [ANA, PAUL])
     assert.ok((await ok('GET', '/lists/' + K.id, null, who)).ideas.every(i => !('taken' in i) && !('by' in i)));
-  await no(403, 'idea.hidden', 'POST', `/ideas/${K.ideas[0]}/release`, {}, ANA);
+  for (const what of ['ask', 'force']) await no(403, 'idea.hidden', 'POST', `/ideas/${K.ideas[0]}/${what}`, {}, ANA);
   await ok('PATCH', '/lists/' + K.id, { hide: false }, ANA);
   await no(403, 'idea.ownList', 'PUT', `/ideas/${K.ideas[1]}/reserve`, null, ANA);
 });
@@ -243,8 +244,155 @@ test('reserved in an exchange of Pigeon: taken for everyone, and the parents rea
   assert.deepEqual((await ok('GET', '/lists/' + K.id, null, PAUL)).ideas[1].by, { kind: 'exchange' });
 });
 
-test('a parent frees an idea: its holder is told, and may take it again', async () => {
-  await ok('POST', `/ideas/${K.ideas[0]}/release`, {}, ANA);
+/** Writes when an idea was asked for, or refused, `days` ago. */
+const age = (id, column, days) => db(`UPDATE gift_ideas SET ${column}='${ago(days)}' WHERE id='${id}'`);
+const ago = days => new Date(Date.now() - days * 864e5).toISOString();
+const asking = async (list, id, who) => (await ok('GET', '/lists/' + list, null, who)).ideas.find(i => i.id === id).asking;
+const post = (id, what, body = {}) => ['POST', `/ideas/${id}/${what}`, body];
+
+test("a child's list: its parents ask for a taken idea, nobody else", async () => {
+  const [id, , free] = K.ideas;
+  await no(409, 'idea.notNow', ...post(free, 'ask'), PAUL);
+  for (const what of ['ask', 'force']) {
+    await no(403, 'list.readOnly', ...post(id, what), MARC);
+    await no(403, 'list.readOnly', ...post(id, what), LISE);
+    await no(403, 'idea.ownList', ...post(id, what), THEO);
+    await no(404, 'idea.notFound', ...post(id, what), SAM);
+    await no(404, 'request.notFound', 'POST', `/guest/x/ideas/${id}/${what}`, {});
+  }
+  // The immediate freeing of before is gone.
+  await no(404, 'request.notFound', ...post(id, 'release'), PAUL);
+  assert.deepEqual(await asking(K.id, id, PAUL), { state: 'can' });
+  assert.equal(await asking(K.id, free, PAUL), undefined);
+  await ok(...post(id, 'ask'), PAUL);
+  const a = await asking(K.id, id, ANA);
+  assert.deepEqual([a.state, Object.keys(a).sort()], ['waiting', ['next', 'on', 'state']]);
+  assert.equal(Date.parse(a.next) - Date.parse(a.on), 7 * 864e5);
+  await ok(...post(id, 'ask'), ANA);
+  assert.deepEqual(await asking(K.id, id, PAUL), a, 'asked twice: the same date');
+  await no(409, 'idea.notNow', ...post(id, 'force'), PAUL);
+  // A relative knows nothing of it.
+  assert.doesNotMatch(JSON.stringify(await ok('GET', '/lists/' + K.id, null, MARC)), /asking|answerBy/);
+  // Its holder is asked, by nobody's name.
+  const home = await api('GET', '/lists', null, LISE);
+  assert.equal(home.body.holding[0].answerBy, a.next);
+  assert.equal(home.body.holding[0].own, false);
+  assert.doesNotMatch(JSON.stringify(home.body.holding), /Paul|Ana|acc-/);
+  assert.equal((await ok('GET', '/lists/' + K.id, null, LISE)).ideas[0].answerBy, a.next);
+});
+
+test('the holder says no, and it cannot be freed; thirty days later one may ask again; yes frees it', async () => {
+  const [id] = K.ideas;
+  await no(409, 'idea.noRequest', ...post(id, 'answer', { free: true }), MARC);
+  await no(403, 'idea.ownList', ...post(id, 'answer', { free: true }), PAUL);
+  await no(404, 'idea.notFound', ...post(id, 'answer', { free: true }), SAM);
+  await no(400, 'idea.noRequest', ...post(id, 'answer', {}), LISE);
+  await ok(...post(id, 'answer', { free: false }), LISE);
+  await no(409, 'idea.noRequest', ...post(id, 'answer', { free: true }), LISE);
+  assert.ok(!('answerBy' in (await ok('GET', '/lists', null, LISE)).holding[0]));
+  const a = await asking(K.id, id, PAUL);
+  assert.deepEqual([a.state, Object.keys(a).sort()], ['refused', ['next', 'state']]);
+  age(id, 'asked_at', 60);
+  age(id, 'refused_at', 29.99);
+  await no(409, 'idea.notNow', ...post(id, 'force'), PAUL);
+  await no(409, 'idea.notNow', ...post(id, 'ask'), PAUL);
+  age(id, 'refused_at', 30);
+  assert.deepEqual(await asking(K.id, id, PAUL), { state: 'can' });
+  await no(409, 'idea.notNow', ...post(id, 'force'), PAUL);
+  await ok(...post(id, 'ask'), PAUL);
+  await ok(...post(id, 'answer', { free: true }), LISE);
+  assert.equal((await takenOf(K.id, MARC))[0], null);
+  assert.equal((await ok('GET', '/lists', null, LISE)).notices.length, 0);
+  await ok('PUT', `/ideas/${id}/reserve`, null, LISE);
+  assert.deepEqual(await asking(K.id, id, PAUL), { state: 'can' }, 'the next reservation starts afresh');
+});
+
+test('a parent who holds an idea of their child’s list is asked like anyone, and may give it back', async () => {
+  const l = await makeList(PAUL, { name: 'Théo', child: true, people: ['m-theo'] }, ['Un', 'Deux']);
+  db(`UPDATE gift_ideas SET holder_kind='account', holder_id='acc-ana', exchange='pigeon-exchange' WHERE list_id='${l.id}'`);
+  await no(409, 'idea.notNow', ...post(l.ideas[0], 'ask'), ANA);
+  assert.equal(await asking(l.id, l.ideas[0], ANA), undefined);
+  await ok(...post(l.ideas[0], 'ask'), PAUL);
+  // Even keeping the surprise: what one took is no secret to oneself.
+  await ok('PATCH', '/lists/' + l.id, { hide: true }, PAUL);
+  assert.ok((await ok('GET', '/lists', null, ANA)).holding.some(i => i.id === l.ideas[0] && i.answerBy));
+  await ok(...post(l.ideas[0], 'answer', { free: true }), ANA);
+  await ok('DELETE', `/ideas/${l.ideas[1]}/reserve`, null, ANA);
+  await ok('DELETE', '/lists/' + l.id, null, PAUL);
+});
+
+test("an adult's list: the relatives who see it ask, never its owner; a personal link answers, and does not ask", async () => {
+  const l = await makeList(PAUL, { name: 'Paul' }, ['Un', 'Deux']),
+    link = await ok('POST', `/lists/${l.id}/links`, { name: 'Voisine Rita' }, PAUL),
+    g = '/guest/' + link.token,
+    [one, two] = l.ideas;
+  await ok('PUT', `${g}/ideas/${one}/reserve`);
+  await ok('PUT', `/ideas/${two}/reserve`, null, LISE);
+  for (const what of ['ask', 'force']) {
+    await no(403, 'idea.ownList', ...post(one, what), PAUL);
+    await no(404, 'idea.notFound', ...post(one, what), SAM);
+  }
+  assert.deepEqual(await asking(l.id, one, MARC), { state: 'can' });
+  await ok(...post(one, 'ask'), MARC);
+  await ok(...post(two, 'ask'), MARC);
+  // Another relative sees where it stands, and nothing of who.
+  const seen = JSON.stringify(await ok('GET', '/lists/' + l.id, null, LISE));
+  assert.match(seen, /"state":"waiting"/);
+  assert.doesNotMatch(seen, /Rita|Marc|acc-/);
+  let v = await ok('GET', g);
+  assert.deepEqual(
+    v.list.ideas.map(i => [i.taken, 'answerBy' in i, 'asking' in i]),
+    [
+      ['me', true, false],
+      ['other', false, false],
+    ],
+  );
+  await no(409, 'idea.noRequest', 'POST', `${g}/ideas/${two}/answer`, { free: true });
+  await no(403, 'idea.ownList', 'POST', `${g}/ideas/${one}/answer`, { free: true }, PAUL);
+  await ok('POST', `${g}/ideas/${one}/answer`, { free: false });
+  assert.equal((await asking(l.id, one, MARC)).state, 'refused');
+  // Too long without an answer: anyone who may ask frees it, and its holder is told.
+  age(one, 'refused_at', 31);
+  await ok(...post(one, 'ask'), LISE);
+  age(one, 'asked_at', 6.99);
+  await no(409, 'idea.notNow', ...post(one, 'force'), MARC);
+  v = await ok('GET', g);
+  assert.deepEqual([v.list.ideas[0].taken, v.notices], ['me', []]);
+  age(one, 'asked_at', 7);
+  const a = await asking(l.id, one, MARC);
+  assert.deepEqual([a.state, Object.keys(a).sort()], ['overdue', ['on', 'state']]);
+  await no(403, 'idea.ownList', ...post(one, 'force'), PAUL);
+  await ok(...post(one, 'force'), MARC);
+  v = await ok('GET', g);
+  assert.deepEqual([v.list.ideas[0].taken, v.notices.map(n => [n.what, n.own, n.again])], [null, [['released', true, true]]]);
+  await ok('POST', `${g}/notices/${v.notices[0].id}/keep`);
+  assert.equal((await ok('GET', g)).list.ideas[0].taken, 'me');
+  await ok('DELETE', '/lists/' + l.id, null, PAUL);
+});
+
+test('a no and a freeing at the same instant: one wins, and the holder is told only if it was freed', async () => {
+  const l = await makeList(PAUL, { name: 'Paul' }, ['Un', 'Deux', 'Trois', 'Quatre']);
+  for (const [i, id] of l.ideas.entries()) {
+    await ok('PUT', `/ideas/${id}/reserve`, null, LISE);
+    await ok(...post(id, 'ask'), MARC);
+    age(id, 'asked_at', 8);
+    const calls = [() => api(...post(id, 'answer', { free: false }), LISE), () => api(...post(id, 'force'), MARC)];
+    if (i % 2) calls.reverse();
+    const got = await Promise.all(calls.map(f => f()));
+    assert.deepEqual(got.map(r => r.status).sort(), [200, 409]);
+    const [no, forced] = i % 2 ? got.reverse() : got;
+    const told = db(`SELECT what FROM gift_notices WHERE idea_id='${id}'`);
+    assert.deepEqual([told.length, (await takenOf(l.id, LISE))[i]], forced.status === 200 ? [1, null] : [0, 'me']);
+    assert.equal(no.status === 200, told.length === 0);
+  }
+  await ok('DELETE', '/lists/' + l.id, null, PAUL);
+  db("DELETE FROM gift_notices WHERE holder_id='acc-lise'");
+});
+
+test('a parent frees an idea nobody answered for: its holder is told, and may take it again', async () => {
+  await ok(...post(K.ideas[0], 'ask'), PAUL);
+  age(K.ideas[0], 'asked_at', 8);
+  await ok(...post(K.ideas[0], 'force'), ANA);
   let h = await ok('GET', '/lists', null, LISE);
   assert.equal(h.holding.length, 0);
   assert.deepEqual(
@@ -306,7 +454,11 @@ test('received: the archive, the thanks for whoever gave it, and back in the lis
   await ok('PUT', `/ideas/${ball}/reserve`, null, LISE);
   await no(400, 'idea.badDate', 'PUT', `/ideas/${ball}/received`, { on: '2026-02-30' }, PAUL);
   await no(400, 'idea.badDate', 'PUT', `/ideas/${ball}/received`, { on: '2099-01-01' }, PAUL);
+  await ok(...post(ball, 'ask'), PAUL);
+  age(ball, 'asked_at', 8);
   await ok('PUT', `/ideas/${ball}/received`, { on: today, givenBy: 'Mamie Lise', thanks: 'Merci!' }, PAUL);
+  await no(409, 'idea.notNow', ...post(ball, 'ask'), PAUL);
+  await no(409, 'idea.notNow', ...post(ball, 'force'), PAUL);
   assert.equal((await putPhoto(`/ideas/${ball}/photo/memory`, PAUL)).status, 200);
   assert.ok(!(await ok('GET', '/lists/' + K.id, null, MARC)).ideas.some(i => i.id === ball));
   const lise = await ok('GET', '/lists', null, LISE);
@@ -325,6 +477,7 @@ test('received: the archive, the thanks for whoever gave it, and back in the lis
   await ok('DELETE', `/ideas/${ball}/received`, null, PAUL);
   const back = (await ok('GET', '/lists/' + K.id, null, PAUL)).ideas.find(i => i.id === ball);
   assert.equal(back.taken, null);
+  assert.equal(db(`SELECT asked_at a FROM gift_ideas WHERE id='${ball}'`)[0].a, null, 'the request went with the reservation');
   assert.equal((await ok('GET', '/lists', null, LISE)).notices[0].what, 'released');
 });
 
@@ -374,7 +527,8 @@ test("a shop's page is read, and its photo kept; a site that refuses still gives
 // ---------- the surprise ----------
 
 /**
- * Two lists made the same way; in the first, Lise and a personal link have taken ideas. Everything whoever must not know
+ * Two lists made the same way; in the first, Lise and a personal link have taken ideas: one nobody asks for, one asked for,
+ * one refused, and the link's asked for too long ago. Everything whoever must not know
  * can call is called on both, and the answers compared: status, headers and body, once the ids are given common names.
  */
 async function twins(owner, body, share = [group]) {
@@ -387,6 +541,14 @@ async function twins(owner, body, share = [group]) {
     b = await make();
   for (const i of [0, 1, 2]) await ok('PUT', `/ideas/${a.ideas[i]}/reserve`, null, LISE);
   await ok('PUT', `/guest/${a.link.token}/ideas/${a.ideas[3]}/reserve`);
+  for (const [i, asked, refused] of [
+    [1, 2, null],
+    [2, 3, 1],
+    [3, 9, null],
+  ])
+    db(
+      `UPDATE gift_ideas SET asked_at='${ago(asked)}', refused_at=${refused ? `'${ago(refused)}'` : 'NULL'} WHERE id='${a.ideas[i]}' AND holder_id IS NOT NULL`,
+    );
   return [a, b];
 }
 function plain(r, l) {
@@ -400,7 +562,7 @@ async function same([a, b], who, name, call) {
   const [x, y] = [await call(a), await call(b)];
   const [p, q] = [plain(x, a), plain(y, b)];
   assert.deepEqual(p, q, name);
-  assert.doesNotMatch(p.body, /"taken"|"by"|Lise/, name);
+  assert.doesNotMatch(p.body, /"taken"|"by"|"asking"|"answerBy"|Lise/, name);
   return [x, y];
 }
 /** Everything one may read. */
@@ -412,19 +574,22 @@ async function reads(pair, who) {
     return { ...r, body: { ...r.body, lists: r.body.lists.filter(x => x.id === l.id) } };
   });
 }
-/** Reserving and giving back, by every way in: refused the same, taken or not. */
-async function attempts(pair, who, status, code) {
-  for (const i of [0, 3, 4])
+/** Reserving, giving back, asking, answering and freeing, by every way in: refused the same, taken, asked for or not. */
+async function attempts(pair, who, code) {
+  for (const i of [0, 1, 2, 3, 4])
     for (const [m, path] of [
       ['PUT', l => `/ideas/${l.ideas[i]}/reserve`],
       ['DELETE', l => `/ideas/${l.ideas[i]}/reserve`],
-      ['POST', l => `/ideas/${l.ideas[i]}/release`],
+      ['POST', l => `/ideas/${l.ideas[i]}/ask`],
+      ['POST', l => `/ideas/${l.ideas[i]}/force`],
+      ['POST', l => `/ideas/${l.ideas[i]}/answer`],
+      ['POST', l => `/guest/${l.link.token}/ideas/${l.ideas[i]}/answer`],
       ['PUT', l => `/guest/${l.link.token}/ideas/${l.ideas[i]}/reserve`],
       ['DELETE', l => `/guest/${l.link.token}/ideas/${l.ideas[i]}/reserve`],
     ]) {
-      const [r] = await same(pair, who, `${m} ${path(pair[0])}`, l => api(m, path(l), m === 'POST' ? {} : null, who));
+      const [r] = await same(pair, who, `${m} ${path(pair[0])}`, l => api(m, path(l), m === 'POST' ? { free: true } : null, who));
       assert.equal(r.status, 403);
-      if (m === 'POST') assert.deepEqual([r.status, r.body.code], [status, code]);
+      assert.equal(r.body.code, /ask$|force$/.test(path(pair[0])) ? code : 'idea.ownList');
     }
 }
 /** Everything one may change, on an idea that is taken in the first list and free in the second. */
@@ -476,7 +641,7 @@ async function changes(pair, who) {
 test('my own list: no answer tells whether an idea is taken', async () => {
   const pair = await twins(PAUL, { name: 'Paul' });
   await reads(pair, PAUL);
-  await attempts(pair, PAUL, 403, 'idea.ownList');
+  await attempts(pair, PAUL, 'idea.ownList');
   await no(409, 'idea.taken', 'PUT', `/ideas/${pair[0].ideas[0]}/reserve`, null, MARC);
   await changes(pair, PAUL);
   const h = await ok('GET', '/lists', null, PAUL);
@@ -493,10 +658,10 @@ test('my own list: no answer tells whether an idea is taken', async () => {
 test('a child who has an account, and parents who keep the surprise, are told nothing either', async () => {
   const pair = await twins(PAUL, { name: 'Théo', child: true, people: ['m-theo'] });
   await reads(pair, THEO);
-  await attempts(pair, THEO, 403, 'list.readOnly');
+  await attempts(pair, THEO, 'idea.ownList');
   for (const l of pair) await ok('PATCH', '/lists/' + l.id, { hide: true }, ANA);
   await reads(pair, PAUL);
-  await attempts(pair, ANA, 403, 'idea.hidden');
+  await attempts(pair, ANA, 'idea.hidden');
   await changes(pair, PAUL);
 });
 
@@ -509,10 +674,11 @@ test('a stranger gets 404 everywhere, with the same answer as for what does not 
       ['DELETE', '/lists/' + l.id, '/lists/none'],
       ['PUT', `/ideas/${l.ideas[0]}/reserve`, '/ideas/none/reserve'],
       ['DELETE', `/ideas/${l.ideas[0]}/reserve`, '/ideas/none/reserve'],
+      ...['ask', 'answer', 'force'].map(x => ['POST', `/ideas/${l.ideas[0]}/${x}`, `/ideas/none/${x}`]),
       ['DELETE', '/ideas/' + l.ideas[0], '/ideas/none'],
       ['GET', `/ideas/${l.ideas[0]}/photo/idea`, '/ideas/none/photo/idea'],
     ]) {
-      const [x, y] = [await api(m, real, null, who), await api(m, none, null, who)];
+      const [x, y] = [await api(m, real, m === 'POST' ? {} : null, who), await api(m, none, m === 'POST' ? {} : null, who)];
       assert.equal(x.status, 404, `${m} ${real}`);
       assert.deepEqual(x.body, y.body);
     }

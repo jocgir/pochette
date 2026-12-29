@@ -4,12 +4,12 @@
 import type { GuestView } from '../shared/api.ts';
 import { seenBy } from './access.ts';
 import { signedIn } from './account.ts';
-import { dropNotice, giveBack, ideaRow, keepAnyway, take } from './ideas.ts';
+import { dropNotice, giveBack, ideaRow, keepAnyway, reply, take } from './ideas.ts';
 import { linkOf } from './links.ts';
 import { ORDER } from './lists.ts';
 import { isKind, photoResponse } from './photos.ts';
 import type { Holder } from './reservations.ts';
-import type { Env, IdeaRow, LinkRow, ListRow } from './types.ts';
+import type { Body, Env, IdeaRow, LinkRow, ListRow } from './types.ts';
 import { fail, json } from './util.ts';
 import { heldBy, listOut, maySee, noticesFor } from './views.ts';
 
@@ -50,6 +50,8 @@ export const guestReserve = async (env: Env, req: Request, token: string, id: st
   take(env, id, (await acting(env, req, token, id)).who);
 export const guestCancel = async (env: Env, req: Request, token: string, id: string): Promise<Response> =>
   giveBack(env, id, (await acting(env, req, token, id)).who);
+export const guestAnswer = async (env: Env, req: Request, token: string, id: string, b: Body): Promise<Response> =>
+  reply(env, id, (await acting(env, req, token, id)).who, b);
 export const guestKeep = async (env: Env, req: Request, token: string, notice: string): Promise<Response> =>
   keepAnyway(env, notice, (await acting(env, req, token)).who);
 export const guestDrop = async (env: Env, req: Request, token: string, notice: string): Promise<Response> =>

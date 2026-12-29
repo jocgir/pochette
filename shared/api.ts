@@ -56,6 +56,16 @@ export type Taken = 'me' | 'other' | null;
 /** Who took it, for the parents: a name, or only that it was in an exchange of Pigeon. */
 export type TakenBy = { kind: 'name'; name: string } | { kind: 'exchange' };
 
+/**
+ * Where asking whoever took an idea to free it stands, for whoever may ask. It never says who took it, nor who asked.
+ * can: nobody asks. waiting: asked `on`, no answer yet. overdue: the same for too long, the idea may be freed. refused: the
+ * holder keeps it. next: when the idea may be freed without an answer, or asked for again.
+ */
+export interface Asking {
+  state: 'can' | 'waiting' | 'overdue' | 'refused';
+  on?: string;
+  next?: string;
+}
 export interface Idea {
   id: string;
   title: string;
@@ -67,6 +77,10 @@ export interface Idea {
   taken?: Taken;
   /** For the parents alone. */
   by?: TakenBy;
+  /** Taken by someone else, for whoever may ask for it. */
+  asking?: Asking;
+  /** Taken by me, and someone asks me to free it: from this instant, they may do so without my answer. */
+  answerBy?: string;
 }
 export interface Received {
   id: string;
@@ -112,6 +126,8 @@ export interface ListCard {
 /** An idea I take care of. */
 export interface Holding extends Idea {
   list: string;
+  /** The list is its owner's own: they must not learn that the idea is taken. */
+  own: boolean;
 }
 /** A gift I gave, with its thanks. */
 export interface Given {
