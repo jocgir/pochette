@@ -21,7 +21,9 @@ libre (AGPL-3.0).
   demandent; la personne qui l'a prise répond oui (l'idée est libre) ou non (elle reste prise, et on peut la redemander
   30 jours plus tard). Après 7 jours sans réponse, qui peut demander peut libérer l'idée, après un avertissement : le cadeau
   est peut-être déjà acheté. La personne qui l'avait prise en est avertie et peut la reprendre. Personne ne libère plus une
-  idée d'un seul geste. Une demande se voit seulement en ouvrant Pochette ou Pigeon : aucun message n'est envoyé.
+  idée d'un seul geste. Une demande s'affiche dans Pochette et Pigeon; la personne qui a un compte reçoit aussi un courriel,
+  un seul, qui ne nomme ni le cadeau ni personne. Avec un lien personnel, ou dans Pigeon sans compte, il faut ouvrir l'app
+  pour la voir.
 - **Les cadeaux reçus** : l'idée passe aux archives avec sa date, qui l'a offerte, une photo et un remerciement, que lit la
   personne qui l'avait réservée.
 - **Des avis** : qui avait pris une idée est averti quand elle est retirée ou libérée.
@@ -60,6 +62,10 @@ installable viennent de [descaps-common](https://github.com/jocgir/descaps-commo
 - Le jeton d'un lien personnel est calculé à partir de son identifiant, de sa version et d'`ACCOUNTS_SECRET`; il n'est jamais
   gardé. Remplacer un lien augmente sa version.
 - Les photos sont dans la base; seul [server/photos.ts](server/photos.ts) y touche, pour pouvoir les déplacer un jour.
+- Les courriels ([server/mail.ts](server/mail.ts)) partent avec la clé que partagent toutes les apps de descaps.ca, 90 par
+  jour, codes de connexion compris. Les demandes en envoient au plus 20 par jour, 10 pour une même personne qui demande, et
+  aucun une fois que 60 des 90 ont servi. En local, avec `DEV=1` et sans clé, ils s'affichent seulement dans la console du
+  serveur.
 - descaps-common ne compte pas encore Pochette parmi ses applications : voir le TODO de [server/appid.ts](server/appid.ts).
 
 ## La lancer

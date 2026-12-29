@@ -7,6 +7,7 @@ import type { Lang } from 'descaps-common';
 import { needEdit, seenBy, type Seen } from './access.ts';
 import { needAccount, type Account } from './account.ts';
 import { accountHolder } from './lists.ts';
+import { mailHolder } from './mail.ts';
 import { readPage } from './page.ts';
 import { isKind, keepWebPhoto, photoResponse, removePhoto, savePhoto } from './photos.ts';
 import { answer, ask, dismiss, force, free, release, reserve, takeAgain, tell, type Holder } from './reservations.ts';
@@ -156,9 +157,13 @@ async function asAsker(env: Env, req: Request, id: string): Promise<Holder> {
   if (!mayAsk(s.list, s.role)) fail(403, 'list.readOnly');
   return maySee(s.list, s.role) ? who : fail(403, 'idea.hidden');
 }
-/** POST /api/ideas/:id/ask: asks whoever took it to free it. */
-export async function askIdea(env: Env, req: Request, id: string): Promise<Response> {
-  return (await ask(env.DB, id, await asAsker(env, req, id))) ? done() : fail(409, 'idea.notNow');
+/** POST /api/ideas/:id/ask: asks whoever took it to free it, and emails them, once per request. `later`: the page is
+ *  answered without waiting for it, the same whoever holds the idea. */
+export async function askIdea(env: Env, req: Request, id: string, lang: Lang, later: (p: Promise<unknown>) => void): Promise<Response> {
+  const by = await asAsker(env, req, id),
+    asked = (await ask(env.DB, id, by)) || fail(409, 'idea.notNow');
+  if (asked !== 'waiting') later(mailHolder(env, req, asked, by.id, lang));
+  return done();
 }
 /** POST /api/ideas/:id/force: frees it, after too long without an answer. */
 export async function forceIdea(env: Env, req: Request, id: string): Promise<Response> {

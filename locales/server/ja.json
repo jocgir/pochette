@@ -34,5 +34,10 @@
   "photo.badType": "このファイルは写真ではありません（JPEG、PNG、WebP、GIF）。",
   "photo.full": "このリストの写真は保存容量の上限に達しました。追加するには1枚削除してください。",
   "photo.none": "写真がありません。",
-  "mail.appName": "Pochette"
+  "mail.appName": "Pochette",
+  "mail.ask.subject": "Pochetteにお願いが届いています",
+  "mail.ask.intro": "Pochetteで予約した贈り物を空きに戻してほしいというお願いが届いています。",
+  "mail.ask.answer": "アプリで「はい」か「いいえ」で返事をしてください。返事がない場合、{next}以降に空きに戻されることがあります。",
+  "mail.ask.open": "Pochetteを開く",
+  "mail.ask.discreet": "サプライズを守るため、このメールには詳細を書いていません。詳しくはPochetteでご確認ください。"
 }

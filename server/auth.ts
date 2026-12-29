@@ -10,7 +10,6 @@
 import {
   accountApi,
   manageApi,
-  accountsConfig,
   accountMail,
   sendAccountMail,
   signInApi,
@@ -20,16 +19,12 @@ import {
 } from 'descaps-common';
 import { t } from './i18n.ts';
 import { ACCOUNT_APP } from './appid.ts';
+import { config, framed } from './mail.ts';
 import { fail } from './util.ts';
 import type { Body, Env } from './types.ts';
 
-/** The accounts' settings. The breached-password check is skipped only on a local run that asks for it (the tests). */
-const config = (env: Env): AccountsConfig =>
-  accountsConfig(env.PL, env.ACCOUNTS_SECRET, env.DEV === '1', env.DEV === '1' && env.OFFLINE === '1' ? { breachCheck: false } : {});
 const ip = (req: Request): string | null => req.headers.get('cf-connecting-ip');
 
-const esc = (s: string): string =>
-  s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 /** Emails a code in Pochette's frame (its name in the person's language, its colours). Locally, without a mail key,
  *  nothing is sent and the code is returned ({ devCode }) to show on the page. */
 async function mailCode(
@@ -43,13 +38,7 @@ async function mailCode(
   const app = t(lang, 'mail.appName'),
     host = new URL(req.url).host;
   const mail = accountMail(purpose, { code, app, host }, lang);
-  const html =
-    `<div style="background:#e6f4f3;padding:24px 12px;font-family:'Nunito Sans',system-ui,sans-serif;color:#0d2b2f">` +
-    `<div style="max-width:520px;margin:0 auto;background:#fff;border:1px solid #cfe5e4;border-radius:18px;overflow:hidden">` +
-    `<div style="background:#0a6a70;color:#fff;padding:16px 22px;font:700 24px Fredoka,'Nunito Sans',sans-serif">${esc(app)}</div>` +
-    `<div style="padding:8px 22px 18px;font-size:16px;line-height:1.5">${mail.html}</div></div>` +
-    `<p style="text-align:center;color:#4b686b;font-size:13px;margin:14px 0 0">${esc(host)}</p></div>`;
-  const sent = await sendAccountMail(cfg, to, { ...mail, html }, app);
+  const sent = await sendAccountMail(cfg, to, { ...mail, html: framed(app, mail.html, host) }, app);
   return sent.simulated ? { devCode: code } : {};
 }
 

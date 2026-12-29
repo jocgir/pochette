@@ -34,5 +34,10 @@
   "photo.badType": "这个文件不是照片（JPEG、PNG、WebP 或 GIF）。",
   "photo.full": "这份清单的照片已占满空间。请先移除一张再添加。",
   "photo.none": "没有照片。",
-  "mail.appName": "Pochette"
+  "mail.appName": "Pochette",
+  "mail.ask.subject": "Pochette 中有一个请求等你回复",
+  "mail.ask.intro": "有人请你释放你在 Pochette 中预订的一份礼物。",
+  "mail.ask.answer": "请在应用中回答是或否。如果你不回复，从 {next} 起这份礼物可能会被释放。",
+  "mail.ask.open": "打开 Pochette",
+  "mail.ask.discreet": "为了保守秘密，这封邮件不再多说：详情请在 Pochette 中查看。"
 }

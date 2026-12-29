@@ -12,7 +12,8 @@ import { createServer } from 'node:http';
 const PORT = 9391 + Math.floor(Math.random() * 100);
 const BASE = `http://127.0.0.1:${PORT}`;
 const DIR = mkdtempSync(join(tmpdir(), 'pochette-test-'));
-let server;
+let server,
+  printed = '';
 const wrangler = (...args) => execFileSync('npx', ['wrangler', ...args, '--local', '--persist-to', DIR], { stdio: 'pipe' });
 const hash = t => createHash('sha256').update(t).digest('hex');
 const C = `'${new Date().toISOString()}'`;
@@ -63,8 +64,9 @@ before(async () => {
       ...bindings,
       '--show-interactive-dev-session=false',
     ],
-    { stdio: 'ignore', detached: true },
+    { stdio: ['ignore', 'pipe', 'ignore'], detached: true },
   );
+  server.stdout.on('data', d => (printed += d));
   for (let i = 0; i < 120; i++) {
     try {
       if ((await fetch(BASE + '/')).ok) return;
@@ -368,6 +370,48 @@ test("an adult's list: the relatives who see it ask, never its owner; a personal
   await ok('POST', `${g}/notices/${v.notices[0].id}/keep`);
   assert.equal((await ok('GET', g)).list.ideas[0].taken, 'me');
   await ok('DELETE', '/lists/' + l.id, null, PAUL);
+});
+
+/** The emails the server only showed (no mail key here), to someone. */
+const mailsTo = who => printed.split('[simulated email] to ').filter(m => m.startsWith(who + '@exemple.test:'));
+const mailed = async (who, n) => {
+  for (let i = 0; i < 40 && mailsTo(who).length < n; i++) await new Promise(r => setTimeout(r, 100));
+  await new Promise(r => setTimeout(r, 300));
+  assert.equal(mailsTo(who).length, n, who);
+};
+test('one email for each request opened, to a holder with an account, and the same answer to who asks', async () => {
+  const l = await makeList(THEO, { name: 'Vingt ans', own: true }, ['Une tente', 'Un hamac', 'Une gourde']),
+    [tent, hammock, flask] = l.ideas,
+    before = { marc: mailsTo('marc').length, lise: mailsTo('lise').length },
+    all = () => printed.split('[simulated email]').length;
+  await ok('PUT', `/ideas/${tent}/reserve`, {}, MARC);
+  // At the same instant, then again: one request, one email.
+  const answers = await Promise.all([LISE, PAUL, LISE, PAUL].map(p => api(...post(tent, 'ask'), p)));
+  assert.deepEqual(
+    answers.map(r => r.status),
+    [200, 200, 200, 200],
+  );
+  await ok(...post(tent, 'ask'), ANA);
+  await mailed('marc', before.marc + 1);
+  const mail = mailsTo('marc').at(-1);
+  assert.match(mail, /Une demande vous attend dans Pochette/);
+  assert.ok(mail.includes(BASE), 'a link to the home');
+  assert.doesNotMatch(mail.split('Pour garder')[0], /tente|Vingt|Théo|Lise|Paul|Ana\b|Tremblay/);
+  // No, then thirty days: a new request, a new email.
+  await ok(...post(tent, 'answer', { free: false }), MARC);
+  await no(409, 'idea.notNow', ...post(tent, 'ask'), PAUL);
+  await mailed('marc', before.marc + 1);
+  age(tent, 'refused_at', 31);
+  await ok(...post(tent, 'ask'), PAUL);
+  await mailed('marc', before.marc + 2);
+  // A personal link and someone in Pigeon without an account get none; who asks reads the same.
+  const count = all();
+  db(`UPDATE gift_ideas SET holder_kind='link', holder_id='x' WHERE id='${hammock}'`);
+  db(`UPDATE gift_ideas SET holder_kind='person', holder_id='m-bob' WHERE id='${flask}'`);
+  const read = r => [r.status, r.body, [...r.headers.keys()].sort()];
+  for (const id of [hammock, flask]) assert.deepEqual(read(await api(...post(id, 'ask'), PAUL)), read(answers[0]));
+  await mailed('lise', before.lise);
+  assert.equal(all(), count);
 });
 
 test('a no and a freeing at the same instant: one wins, and the holder is told only if it was freed', async () => {

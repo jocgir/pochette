@@ -34,5 +34,10 @@
   "photo.badType": "यह फ़ाइल फ़ोटो नहीं है (JPEG, PNG, WebP या GIF)।",
   "photo.full": "इस सूची की फ़ोटो ने पूरी जगह भर दी है। नई जोड़ने के लिए एक हटाएँ।",
   "photo.none": "कोई फ़ोटो नहीं है।",
-  "mail.appName": "Pochette"
+  "mail.appName": "Pochette",
+  "mail.ask.subject": "Pochette में एक अनुरोध आपका इंतज़ार कर रहा है",
+  "mail.ask.intro": "कोई आपसे वह उपहार मुक्त करने का अनुरोध कर रहा है जो आपने Pochette में आरक्षित किया था।",
+  "mail.ask.answer": "ऐप में हाँ या नहीं में जवाब दें। आपका जवाब न मिलने पर उपहार {next} से मुक्त किया जा सकेगा।",
+  "mail.ask.open": "Pochette खोलें",
+  "mail.ask.discreet": "सरप्राइज़ बनाए रखने के लिए इस ईमेल में और कुछ नहीं बताया गया है: विवरण Pochette में है।"
 }

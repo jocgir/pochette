@@ -1,4 +1,5 @@
-// An in-memory D1 database for tests, over node:sqlite, with Pochette's migrations: prepare/bind/first/all/run and batch.
+// An in-memory D1 database for tests, over node:sqlite, with Pochette's migrations or the tables given: prepare/bind/first/all/
+// run and batch.
 import { DatabaseSync } from 'node:sqlite';
 import { readdirSync, readFileSync } from 'node:fs';
 
@@ -17,7 +18,7 @@ class Stmt {
   }
   exec(): { results: unknown[]; success: true; meta: { changes: number } } {
     const s = this.db.prepare(this.sql);
-    if (/^\s*SELECT/i.test(this.sql)) return { results: s.all(...this.vals), success: true, meta: { changes: 0 } };
+    if (/^\s*SELECT|\sRETURNING\s/i.test(this.sql)) return { results: s.all(...this.vals), success: true, meta: { changes: 0 } };
     return { results: [], success: true, meta: { changes: Number(s.run(...this.vals).changes) } };
   }
   async first(): Promise<unknown> {
@@ -30,10 +31,11 @@ class Stmt {
     return this.exec();
   }
 }
-export function memoryDb(): { db: D1Database; raw: DatabaseSync } {
+export function memoryDb(tables?: string): { db: D1Database; raw: DatabaseSync } {
   const raw = new DatabaseSync(':memory:'),
     dir = new URL('../migrations/', import.meta.url);
-  for (const f of readdirSync(dir).sort()) raw.exec(readFileSync(new URL(f, dir), 'utf8'));
+  if (tables) raw.exec(tables);
+  else for (const f of readdirSync(dir).sort()) raw.exec(readFileSync(new URL(f, dir), 'utf8'));
   const d1 = {
     prepare: (sql: string) => new Stmt(raw, sql),
     batch: async (stmts: Stmt[]) => {

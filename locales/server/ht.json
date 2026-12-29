@@ -34,5 +34,10 @@
   "photo.badType": "Fichye sa a pa yon foto (JPEG, PNG, WebP oswa GIF).",
   "photo.full": "Foto lis sa a pran tout plas ki prevwa a. Retire youn pou ajoute yon lòt.",
   "photo.none": "Pa gen foto.",
-  "mail.appName": "Pochette"
+  "mail.appName": "Pochette",
+  "mail.ask.subject": "Gen yon demann k ap tann ou nan Pochette",
+  "mail.ask.intro": "Yon moun mande w libere yon kado ou te rezève nan Pochette.",
+  "mail.ask.answer": "Reponn wi oswa non nan aplikasyon an. Si ou pa reponn, yo ka libere kado a apati {next}.",
+  "mail.ask.open": "Ouvri Pochette",
+  "mail.ask.discreet": "Pou kenbe sipriz la, imèl sa a pa di plis: detay yo nan Pochette."
 }

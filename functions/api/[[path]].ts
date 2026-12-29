@@ -13,7 +13,9 @@ import * as lists from '../../server/lists.ts';
 import type { Body, Env } from '../../server/types.ts';
 import { fail, HttpError, json } from '../../server/util.ts';
 
-type Handler = (env: Env, req: Request, body: Body, params: Record<string, string>, lang: Lang) => Promise<Response>;
+/** `later`: finishes a work after the answer is sent. */
+type Later = (p: Promise<unknown>) => void;
+type Handler = (env: Env, req: Request, body: Body, params: Record<string, string>, lang: Lang, later: Later) => Promise<Response>;
 const routes: { method: string; re: RegExp; fn: Handler; raw: boolean }[] = [];
 /** A route. `raw`: the handler reads the body itself (a photo's bytes). */
 const on = (method: string, pattern: string, fn: Handler, raw = false): void => {
@@ -50,7 +52,7 @@ on('PATCH', '/ideas/:id', (env, req, b, { id }) => ideas.updateIdea(env, req, id
 on('DELETE', '/ideas/:id', (env, req, b, { id }) => ideas.deleteIdea(env, req, id));
 on('PUT', '/ideas/:id/reserve', (env, req, b, { id }) => ideas.reserveIdea(env, req, id));
 on('DELETE', '/ideas/:id/reserve', (env, req, b, { id }) => ideas.cancelIdea(env, req, id));
-on('POST', '/ideas/:id/ask', (env, req, b, { id }) => ideas.askIdea(env, req, id));
+on('POST', '/ideas/:id/ask', (env, req, b, { id }, lang, later) => ideas.askIdea(env, req, id, lang, later));
 on('POST', '/ideas/:id/answer', (env, req, b, { id }) => ideas.answerAsk(env, req, id, b));
 on('POST', '/ideas/:id/force', (env, req, b, { id }) => ideas.forceIdea(env, req, id));
 on('PUT', '/ideas/:id/received', (env, req, b, { id }) => ideas.receiveIdea(env, req, id, b));
@@ -101,7 +103,7 @@ export async function onRequest(context: EventContext<Env, 'path', unknown>): Pr
         if (!body || typeof body !== 'object' || Array.isArray(body)) body = {};
       }
       const groups = Object.fromEntries(Object.entries(m.groups || {}).map(([k, v]) => [k, decoded(v)]));
-      return await r.fn(env, request, body, groups, lang);
+      return await r.fn(env, request, body, groups, lang, p => context.waitUntil(p));
     }
     fail(404, 'request.notFound');
   } catch (e) {

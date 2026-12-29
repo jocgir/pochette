@@ -108,19 +108,19 @@ const NONE = { holder: null, asked: null, refused: null };
 
 test('only a taken idea is asked for, not by its holder, nor once received; asking twice keeps the first date', async () => {
   const { db, raw, request, age } = setup();
-  assert.equal(await ask(db, 'a', account('parent')), false, 'free');
+  assert.equal(await ask(db, 'a', account('parent')), null, 'free');
   await reserve(db, 'a', account('lise'));
-  assert.equal(await ask(db, 'a', account('lise')), false, 'its holder');
-  assert.equal(await ask(db, 'a', account('parent')), true);
+  assert.equal(await ask(db, 'a', account('lise')), null, 'its holder');
+  assert.deepEqual({ ...((await ask(db, 'a', account('parent'))) as Holder) }, account('lise'));
   age('a', 'asked_at', 3, 0);
   const was = request('a');
-  assert.equal(await ask(db, 'a', account('ana')), true, 'already asked: still waiting');
+  assert.equal(await ask(db, 'a', account('ana')), 'waiting');
   assert.deepEqual(request('a'), was);
   await reserve(db, 'a', account('lise'));
   assert.deepEqual(request('a'), was, 'taking it again changes nothing');
   await reserve(db, 'b', account('lise'));
   raw.exec("UPDATE gift_ideas SET received_on='2026-12-25' WHERE id='b'");
-  assert.equal(await ask(db, 'b', account('parent')), false, 'received');
+  assert.equal(await ask(db, 'b', account('parent')), null, 'received');
 });
 
 test('each kind of holder answers, and nobody else: yes frees it, no keeps it', async () => {
@@ -183,10 +183,10 @@ test('after a no: never freed without the holder, and asked again only thirty da
   assert.equal(await force(db, 'a', account('parent')), false);
   assert.deepEqual(notices(), []);
   age('a', 'refused_at', ASK_AGAIN_DAYS, -1);
-  assert.equal(await ask(db, 'a', account('parent')), false);
+  assert.equal(await ask(db, 'a', account('parent')), null);
   age('a', 'refused_at', ASK_AGAIN_DAYS, 1);
   assert.equal(await force(db, 'a', account('parent')), false);
-  assert.equal(await ask(db, 'a', account('parent')), true);
+  assert.deepEqual({ ...((await ask(db, 'a', account('parent'))) as Holder) }, account('lise'));
   assert.equal(request('a').refused, null);
   assert.equal(await force(db, 'a', account('parent')), false, 'the seven days start again');
 });

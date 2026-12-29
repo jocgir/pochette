@@ -17,7 +17,9 @@ others see that it is taken, so no gift is bought twice, and whoever will receiv
 - **Asking to free a taken idea**: a child's parents, or the relatives who see an adult's list, ask; whoever took it answers
   yes (it is free) or no (it stays taken, and may be asked for again 30 days later). After 7 days without an answer, whoever
   may ask may free it, after a warning that the gift may already be bought; its holder is told and may take it again.
-  Nobody frees an idea at once any more. A request is only seen by opening Pochette or Pigeon: no message is sent.
+  Nobody frees an idea at once any more. A request shows in Pochette and Pigeon; a holder with an account also gets one
+  email, which names neither the gift nor anyone. Through a personal link, or in Pigeon without an account, it is only
+  seen by opening the app.
 - **Gifts received**: an idea goes to the archive with its date, who gave it, a photo and a thank-you note, which whoever had
   reserved it reads.
 - **Notices**: whoever took an idea is told when it is removed or freed.
@@ -56,6 +58,9 @@ app come from [descaps-common](https://github.com/jocgir/descaps-common).
 - A personal link's token is computed from its id, its version and `ACCOUNTS_SECRET`; it is never kept. Replacing a link
   raises its version.
 - Photos are kept in the database; only [server/photos.ts](server/photos.ts) touches them, so they can move elsewhere.
+- The emails ([server/mail.ts](server/mail.ts)) go out with the key every app of descaps.ca shares, 90 a day, sign-in codes
+  included. Requests send at most 20 a day, 10 for one person asking, and none once 60 of the 90 are used. Locally, with
+  `DEV=1` and no key, they are only shown in the server's console.
 - descaps-common does not list Pochette among its apps yet: see the TODO in [server/appid.ts](server/appid.ts).
 
 ## Run it

@@ -34,5 +34,10 @@
   "photo.badType": "Ce fichier n'est pas une photo (JPEG, PNG, WebP ou GIF).",
   "photo.full": "Les photos de cette liste occupent tout l'espace prévu. Retirez-en une pour en ajouter une autre.",
   "photo.none": "Il n'y a pas de photo.",
-  "mail.appName": "Pochette"
+  "mail.appName": "Pochette",
+  "mail.ask.subject": "Une demande vous attend dans Pochette",
+  "mail.ask.intro": "Quelqu'un vous demande de libérer un cadeau que vous avez réservé dans Pochette.",
+  "mail.ask.answer": "Répondez oui ou non dans l'application. Sans réponse de votre part, le cadeau pourra être libéré à partir du {next}.",
+  "mail.ask.open": "Ouvrir Pochette",
+  "mail.ask.discreet": "Pour garder la surprise, ce courriel n'en dit pas plus : les détails sont dans Pochette."
 }
