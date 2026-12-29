@@ -72,7 +72,7 @@ export async function viewShare(id: string): Promise<void> {
   pageTitle(tx('share.title'));
   app.innerHTML = `${top(nav, hero(h('share.title'), esc(listName(l)), backTo(listHref(l.id), listName(l))))}<main class="wrap"><div class="two cols">
   <section class="card"><h2>${h('share.with')}</h2>${groups.length ? `<div id="with">${sharePicker(groups, own.shares)}</div>` : `<p class="soft">${h('share.noGroups')}</p>`}${others.length ? `<p class="hint">${h('share.others', { names: others.map(s => `${s.name} (${s.group})`).join(', ') })}</p>` : ''}</section>
-  <div><section class="card"><h2>${h('share.guests')}</h2><p class="soft">${h('share.guestsHint')}</p>${own.links.map(guestRow).join('')}
+  <div><section class="card"><h2>${h('share.guests')}</h2><p class="soft">${h('share.guestsHint')}</p>${l.child ? '' : `<p class="gold-note">${h('share.guestsOwn')}</p>`}${own.links.map(guestRow).join('')}
   <form id="guest"><label class="f" for="gName">${h('share.guestName')}</label><div class="row nowrap"><input type="text" id="gName" required maxlength="${LIMITS.name}" autocomplete="off"><button class="btn">${h('share.create')}</button></div></form></section>
   ${kids(l, children)}${own.mine ? `<p class="mt2"><button type="button" class="txt" id="delList">${h('share.deleteList')}</button></p>` : ''}</div></div></main>${footer()}`;
   // One save at a time, in order: the last one sent is what is on screen.

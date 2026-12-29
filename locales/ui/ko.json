@@ -135,6 +135,7 @@
   "share.others": "다른 부모가 함께 공유한 대상: {names}",
   "share.guests": "그룹 밖의 사람",
   "share.guestsHint": "각자 자기 링크로 계정 없이 예약하고 취소할 수 있습니다.",
+  "share.guestsOwn": "본인의 목록입니다. 이 링크를 직접 열지 마세요. 이미 정해진 선물이 보여 깜짝 선물을 망칠 수 있습니다.",
   "share.guestName": "이름",
   "share.create": "링크 만들기",
   "share.created": "{name} 님의 링크를 만들었습니다. 복사해서 보내 주세요.",

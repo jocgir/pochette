@@ -135,6 +135,7 @@
   "share.others": "Yon lòt paran pataje l tou ak: {names}",
   "share.guests": "Andeyò gwoup ou yo",
   "share.guestsHint": "Chak moun gen pwòp lyen pa l pou rezève ak anile, san kont.",
+  "share.guestsOwn": "Lis sa a se pa w: pa louvri lyen sa yo ou menm. Yo montre sa ki pran deja, e sa ap gate sipriz la.",
   "share.guestName": "Non moun nan",
   "share.create": "Kreye lyen an",
   "share.created": "Lyen an kreye pou {name}. Kopye l pou voye l.",

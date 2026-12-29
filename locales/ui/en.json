@@ -135,6 +135,7 @@
   "share.others": "Also shared by another parent with: {names}",
   "share.guests": "Outside your groups",
   "share.guestsHint": "Each person has their own link to reserve and cancel, without an account.",
+  "share.guestsOwn": "This list is yours: do not open these links yourself. They show what is already taken, which would spoil the surprise.",
   "share.guestName": "Person's name",
   "share.create": "Create the link",
   "share.created": "Link created for {name}. Copy it to send it.",

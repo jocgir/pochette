@@ -135,6 +135,7 @@
   "share.others": "Condivisa da un altro genitore anche con: {names}",
   "share.guests": "Fuori dai tuoi gruppi",
   "share.guestsHint": "Ogni persona ha il proprio link per prenotare e annullare, senza account.",
+  "share.guestsOwn": "Questa lista è tua: non aprire questi link. Mostrano che cosa è già preso e rovinerebbero la sorpresa.",
   "share.guestName": "Nome della persona",
   "share.create": "Crea il link",
   "share.created": "Link creato per {name}. Copialo per inviarlo.",

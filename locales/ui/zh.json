@@ -135,6 +135,7 @@
   "share.others": "另一位家长还分享给了：{names}",
   "share.guests": "群组以外的人",
   "share.guestsHint": "每个人都有自己的链接，无需账号即可预订和取消。",
+  "share.guestsOwn": "这是你自己的清单：请不要自己打开这些链接。它们会显示哪些已有人准备，惊喜就没有了。",
   "share.guestName": "对方的名字",
   "share.create": "创建链接",
   "share.created": "已为 {name} 创建链接。复制后发送给对方。",
