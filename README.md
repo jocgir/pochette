@@ -9,7 +9,7 @@ others see that it is taken, so no gift is bought twice, and whoever will receiv
 ## What it does
 
 - **Lists**: one per child, kept by the responsible parents, or one's own. Ideas have links, a photo, an approximate price
-  and a note, in the order chosen.
+  and a note, in the order chosen, by dragging them.
 - **Paste a shop's link**: the product's title, price and photo fill the form. A site that refuses keeps its link.
 - **Sharing** with groups, sub-groups and people of descaps.ca, and with anyone else by a personal link: one per person,
   who reserves and cancels without an account.

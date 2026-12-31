@@ -1,10 +1,11 @@
 // An idea drawn: its picture (bare, with a ribbon, or wrapped), what it says, and what one may do with it.
 // A ribbon: I know who takes care of it (me, or for a child's parents, someone). Wrapped: someone else took it.
+import { handle } from 'descaps-common/ui/drag';
 import type { Given, Holding, Idea, ListView, Notice, Role, Taken } from '../../shared/api.ts';
 import { giftBox, RIBBON } from './art.ts';
 import { $$, ask, busy, esc, oops, toast } from './dom.ts';
 import { api } from './api.ts';
-import { h, tx } from './lang.ts';
+import { h, lang, tx } from './lang.ts';
 import { redraw } from './nav.ts';
 import { dayOf, longDate, siteOf } from './words.ts';
 
@@ -47,7 +48,8 @@ export const askingAct = (i: Idea): string =>
 export function ideaCard(l: ListView, i: Idea, sorting = false): string {
   let state = '',
     acts: string;
-  if (sorting) acts = act('up', i.id, tx('idea.up'), i.title) + act('down', i.id, tx('idea.down'), i.title);
+  // While the ideas are put in order, each has only its handle.
+  if (sorting) acts = '';
   else if (l.edit) {
     if (i.taken) state = `<div class="st held">${i.taken === 'me' ? h('idea.mine') : esc(takenBy(i))}</div>`;
     acts =
@@ -61,10 +63,10 @@ export function ideaCard(l: ListView, i: Idea, sorting = false): string {
   } else if (i.taken) acts = `<div class="st soft">${h('idea.taken')}</div>${askingAct(i)}`;
   else acts = i.taken === null ? act('take', i.id, tx('idea.take'), i.title, '') : '';
   if (askingText(i)) state += `<p class="soft">${esc(askingText(i))}</p>`;
-  return `<li class="idea" id="i-${esc(i.id)}">${picture(i, l.role)}<div class="tx"><h3>${esc(i.title)}</h3>${i.note ? `<p>${esc(i.note)}</p>` : ''}${buy(i)}${state}</div><div class="act row">${acts}</div></li>`;
+  return `<li class="idea" id="i-${esc(i.id)}" data-key="${esc(i.id)}">${sorting ? handle(lang(), i.title) : ''}${picture(i, l.role)}<div class="tx"><h3>${esc(i.title)}</h3>${i.note ? `<p>${esc(i.note)}</p>` : ''}${buy(i)}${state}</div>${acts ? `<div class="act row">${acts}</div>` : ''}</li>`;
 }
 export const ideas = (l: ListView, sorting = false): string =>
-  `<ul class="ideas">${l.ideas.map(i => ideaCard(l, i, sorting)).join('')}</ul>`;
+  `<ul class="ideas"${sorting ? ` data-sort="ideas:${esc(l.id)}"` : ''}>${l.ideas.map(i => ideaCard(l, i, sorting)).join('')}</ul>`;
 
 /** The gifts I gave, with their thanks. */
 export const givenList = (given: Given[]): string =>

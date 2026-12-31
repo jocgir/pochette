@@ -6,6 +6,7 @@ import { importAddress, sharedHash } from '../../shared/address.ts';
 import { setRouter, redraw } from './nav.ts';
 import { langOf } from 'descaps-common/i18n';
 import { bindAppSwitchers } from 'descaps-common/ui/apps';
+import { enableDrag } from 'descaps-common/ui/drag';
 import { bindHeaderEnds } from 'descaps-common/ui/header-end';
 import { startPwa } from 'descaps-common/ui/pwa';
 import { lang, setLang, useLang, onLang, tx } from './lang.ts';
@@ -61,6 +62,7 @@ const describe = (): void => {
   document.querySelector('meta[name="description"]')?.setAttribute('content', tx('layout.description'));
 };
 bindAppSwitchers();
+enableDrag();
 // The language menu, in the top bar or on « My account »: the page is drawn again in the chosen language (the API answers
 // in it too). Signed in, the choice is kept on the account, so it follows the person to their other devices and apps.
 bindHeaderEnds(async l => {
