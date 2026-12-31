@@ -27,6 +27,6 @@
     "wrangler": "^4.0.0"
   },
   "dependencies": {
-    "descaps-common": "github:jocgir/descaps-common#dd4bdc9b69e968e32b7e1cec771dd4b30e21dc6b"
+    "descaps-common": "github:jocgir/descaps-common#610a577ef6e81cf7d222396f815a02863dcf77ed"
   }
 }
