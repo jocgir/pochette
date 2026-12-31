@@ -1,4 +1,5 @@
 // A list: for whoever keeps it (#l=<list>), for a relative, and behind a personal link (#g=<token>).
+import { onSort } from 'descaps-common/ui/drag';
 import type { GuestView, ListView } from '../../shared/api.ts';
 import { LIMITS } from '../../shared/gift.ts';
 import { bindAsking, bindTaking, givenList, ideas, notices, requestsIn } from './cards.ts';
@@ -38,6 +39,15 @@ export async function openMine(id: string): Promise<{ l: ListView; nav: string }
 
 /** The list whose ideas are being put in order, if any. */
 let sorting = '';
+/** The order being saved: the list is not read again before it is. */
+let saving: Promise<unknown> = Promise.resolve();
+onSort('ideas', (ids, name) => {
+  saving = api('PUT', `/lists/${encodeURIComponent(name.slice('ideas:'.length))}/order`, { ids }).catch(async e => {
+    oops(e);
+    await redraw();
+  });
+  return saving;
+});
 
 export async function viewList(id: string): Promise<void> {
   const o = await openList(id);
@@ -76,26 +86,11 @@ export async function viewList(id: string): Promise<void> {
   const s = document.querySelector<HTMLButtonElement>('#sort');
   if (s)
     s.onclick = async () => {
+      await saving;
       sorting = sort ? '' : l.id;
       await redraw();
       document.querySelector<HTMLElement>('#sort')?.focus();
     };
-  for (const [kind, step] of [
-    ['up', -1],
-    ['down', 1],
-  ] as const)
-    for (const b of $$<HTMLButtonElement>(`[data-${kind}]`))
-      b.onclick = () =>
-        busy(b, async () => {
-          const ids = l.ideas.map(i => i.id),
-            at = ids.indexOf(b.dataset[kind]!),
-            to = at + step;
-          if (to < 0 || to >= ids.length) return;
-          [ids[at], ids[to]] = [ids[to], ids[at]];
-          await api('PUT', `/lists/${encodeURIComponent(l.id)}/order`, { ids });
-          await redraw();
-          document.querySelector<HTMLElement>(`#i-${CSS.escape(ids[to])} [data-${kind}]`)?.focus();
-        });
   for (const b of $$<HTMLButtonElement>('[data-got]'))
     b.onclick = () =>
       askReceived(

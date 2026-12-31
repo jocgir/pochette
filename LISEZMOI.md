@@ -10,7 +10,7 @@ libre (AGPL-3.0).
 ## Ce qu'elle fait
 
 - **Des listes** : une par enfant, tenue par ses parents responsables, ou la sienne. Une idée a des liens, une photo, un prix
-  approximatif et une précision, dans l'ordre choisi.
+  approximatif et une précision, dans l'ordre choisi, en les glissant.
 - **Coller le lien d'une boutique** : le titre, le prix et la photo du produit remplissent le formulaire. Si le site refuse,
   le lien est gardé.
 - **Le partage** avec des groupes, des sous-groupes et des personnes de descaps.ca, et avec n'importe qui d'autre par un lien

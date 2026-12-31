@@ -552,12 +552,33 @@ fieldset.plain legend {
   gap: 26px 22px;
 }
 .idea {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 .idea .tx {
   flex: 1;
+}
+/* Putting them in order: the handle is on the picture. */
+.ideas .grip {
+  position: absolute;
+  z-index: 1;
+  top: 6px;
+  left: 6px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  background: var(--card);
+  box-shadow: 0 0 0 1.5px var(--line);
+  font-size: 22px;
+  line-height: 1;
+}
+.idea.dragging {
+  border-radius: 14px;
+  --drag-bg: var(--bg);
 }
 .idea .tx p {
   color: var(--soft);
